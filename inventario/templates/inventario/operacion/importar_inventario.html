@@ -24,6 +24,8 @@
   <h2>Subir planilla</h2>
   <p>Completa la plantilla y guárdala como CSV en UTF-8. Usa cantidades y precios sin separadores de miles.</p>
   <p><a href="{% url 'plantilla_inventario' %}">Descargar plantilla CSV</a></p>
+  <p><a href="{% url 'plantilla_inventario' %}?lote=puesta-en-marcha">Descargar los cinco muebles de puesta en marcha</a></p>
+  <p>Completa el stock del taller y del local con el conteo físico. Revisa los precios antes de importar.</p>
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {{ formulario.as_p }}

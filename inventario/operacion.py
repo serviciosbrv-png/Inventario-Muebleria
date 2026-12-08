@@ -1,3 +1,4 @@
+import csv
 from datetime import timedelta
 from secrets import token_urlsafe
 
@@ -8,13 +9,14 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, Exists, F, OuterRef, Q, Sum
 from django.db.models.functions import Lower, TruncDate
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
 from .ajustes_venta import con_saldos, lineas_ajustables, registrar_ajuste
 from .caja import cierre_diario
+from .catalogo_base import STOCK_PILOTO
 from .importacion import COLUMNAS, aplicar_importacion, leer_planilla, preparar_importacion
 from .models import AjusteVenta, Despacho, MedioPago, Mueble, Movimiento, OrdenFabricacion, Pedido, Reserva, SolicitudMedida, Ubicacion, Visita
 from .roles import es_trabajador
@@ -278,10 +280,25 @@ def seguimiento(request):
 def plantilla_inventario(request):
     if not request.user.is_superuser:
         raise PermissionDenied
-    contenido = ",".join(COLUMNAS) + "\n"
-    return HttpResponse(contenido, content_type="text/csv; charset=utf-8", headers={
-        "Content-Disposition": 'attachment; filename="plantilla-inventario.csv"',
+    con_fichas = request.GET.get("lote") == "puesta-en-marcha"
+    nombre = "stock-inicial-cinco-muebles.csv" if con_fichas else "plantilla-inventario.csv"
+    respuesta = HttpResponse(content_type="text/csv; charset=utf-8", headers={
+        "Content-Disposition": f'attachment; filename="{nombre}"',
     })
+    if not con_fichas:
+        respuesta.write(",".join(COLUMNAS) + "\n")
+        return respuesta
+
+    muebles = Mueble.objects.in_bulk(STOCK_PILOTO, field_name="sku")
+    if len(muebles) != len(STOCK_PILOTO):
+        raise Http404("Faltan fichas del catálogo inicial.")
+    respuesta.write("\ufeff")
+    escritor = csv.writer(respuesta, delimiter=";")
+    escritor.writerow(COLUMNAS)
+    for sku in STOCK_PILOTO:
+        mueble = muebles[sku]
+        escritor.writerow((sku, mueble.nombre, mueble.precio, "", ""))
+    return respuesta
 
 
 class PlanillaInventarioForm(forms.Form):

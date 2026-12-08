@@ -13,6 +13,7 @@
       <div><dt>Importe vigente</dt><dd>${{ original.importe_vigente|intcomma }} CLP</dd></div>
       <div><dt>Fecha de confirmación</dt><dd>{{ original.movimiento.fecha|date:"d/m/Y H:i" }}</dd></div>
     </dl>
+    <a class="button" href="{% url 'comprobante_venta' original.pk %}">Ver comprobante de venta</a>
   </section>
   {% endif %}
   {% if detalle_venta %}
@@ -35,6 +36,7 @@
         <li>
           <strong>${{ abono.monto|intcomma }}</strong>
           <span>{{ abono.registrado|date:"d/m/Y H:i" }} · {{ abono.get_medio_pago_display }}{% if abono.referencia %} · {{ abono.referencia }}{% endif %}</span>
+          <a href="{% url 'comprobante_abono' abono.pk %}">Ver comprobante del abono {{ abono.pk }}</a>
         </li>
       {% empty %}<li>Todavía no hay abonos registrados.</li>{% endfor %}
       </ul>

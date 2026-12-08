@@ -1,0 +1,13 @@
+{% extends "inventario/comprobantes/base.html" %}
+{% load humanize %}
+{% block titulo %}Comprobante de abono {{ abono.pk }}{% endblock %}
+{% block encabezado %}Comprobante de abono{% endblock %}
+{% block fecha %}Registrado el {{ abono.registrado|date:"d/m/Y H:i" }}{% endblock %}
+{% block datos %}
+<div><dt>Abono</dt><dd>N.º {{ abono.pk }}</dd></div>
+<div><dt>Medio de pago</dt><dd>{{ abono.get_medio_pago_display }}</dd></div>
+{% if abono.referencia %}<div><dt>Referencia</dt><dd>{{ abono.referencia }}</dd></div>{% endif %}
+{% endblock %}
+{% block detalle %}
+<dl class="totales"><div class="destacado"><dt>Monto de este abono</dt><dd>${{ abono.monto|intcomma }} CLP</dd></div></dl>
+{% endblock %}

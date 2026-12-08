@@ -3,7 +3,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
 
-from inventario import acceso, operacion, views
+from inventario import acceso, comprobantes, operacion, views
 
 urlpatterns = [
     path("", acceso.AccesoInternoView.as_view(), name="inicio"),
@@ -17,6 +17,8 @@ urlpatterns = [
     path("operacion/ventas/", acceso.panel_ventas, name="panel_ventas"),
     path("operacion/taller/", acceso.panel_taller, name="panel_taller"),
     path("operacion/venta-multiple/", admin.site.admin_view(operacion.venta_multiple), name="venta_multiple"),
+    path("operacion/pedidos/<int:pk>/comprobante/", admin.site.admin_view(comprobantes.comprobante_venta), name="comprobante_venta"),
+    path("operacion/abonos/<int:pk>/comprobante/", admin.site.admin_view(comprobantes.comprobante_abono), name="comprobante_abono"),
     path("operacion/pedidos/<int:pk>/ajustar/", admin.site.admin_view(operacion.ajustar_venta), name="ajustar_venta"),
     path("operacion/caja/", admin.site.admin_view(operacion.caja_diaria), name="caja_diaria"),
     path("operacion/seguimiento/", admin.site.admin_view(operacion.seguimiento), name="seguimiento_operativo"),

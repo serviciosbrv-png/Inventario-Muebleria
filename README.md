@@ -87,3 +87,28 @@ Si queda saldo a favor del cliente, usa **Reembolso registrado** una vez que hay
 ## Cierre diario
 
 En **Cierre diario**, administración puede escoger una fecha y revisar cobros, reembolsos e ingreso neto en efectivo, transferencia y tarjeta. El saldo por cobrar y el saldo a favor de clientes corresponden al final de la fecha seleccionada en la hora local de Chile. Los movimientos anteriores a este cambio aparecen como **Sin medio registrado**.
+
+
+## Comprobantes internos
+
+Desde un pedido confirmado puedes abrir **Ver comprobante de venta**. En el historial de abonos, administración también puede abrir el comprobante de cada pago. Usa **Imprimir o guardar PDF** en el navegador. El comprobante de venta refleja su estado actual y los ajustes registrados.
+
+
+## Plan de cierre y puesta en marcha
+
+1. **Validar el software.** Ejecutar las pruebas y recorrer los flujos del piloto en el puerto `8001` con administración, ventas y taller. Confirmar que cada perfil puede realizar su tarea y que los cambios de stock respetan las ubicaciones.
+2. **Validar instalación y recuperación.** Instalar desde una copia limpia del código, generar los datos iniciales y abrir una copia recuperada con sus fotos y pedidos. Mantener copia de la base principal y del piloto por separado.
+3. **Preparar el puerto 8000.** Elegir cinco fichas, confirmar sus datos, registrar cantidades físicas por ubicación y crear cuentas personales con su rol. Probar el acceso de administración antes de desactivar las cuentas temporales. Consultar el avance con `manage.py verificar_operacion`.
+4. **Realizar la primera jornada.** El taller registra una entrada, administración registra un traslado y ventas confirma un pedido y agenda su retiro o despacho. Administración registra el abono, consulta el cierre y compara el stock final con el conteo físico. Cuando el equipo confirme cantidades y saldos, dejar un respaldo verificado de la base principal.
+
+El criterio de cierre es completar el circuito sin diferencias de stock o caja, verificar el respaldo y contar con un usuario personal por cada rol en uso.
+
+
+## Ensayar una copia recuperada
+
+Después de ejecutar `recuperar_respaldo`, puedes consultar la aplicación con la copia en modo de solo lectura. El ensayo comprueba el catálogo, sus fotos y el acceso a pedidos.
+
+```powershell
+$env:MUEBLERIA_COPIA_RECUPERADA = (Resolve-Path .\respaldos\recuperacion).Path
+& .\.venv\Scripts\python.exe manage.py ensayar_recuperacion --settings=config.recuperacion
+```

@@ -1,0 +1,31 @@
+{% load static %}
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{% endblock %} · Muebles Bravo</title>
+  <link rel="stylesheet" href="{% static 'inventario/comprobante.css' %}">
+  <script src="{% static 'inventario/imprimir.js' %}" defer></script>
+</head>
+<body>
+  <nav class="acciones" aria-label="Acciones del comprobante">
+    <a href="{% url 'admin:inventario_pedido_change' pedido.pk %}">Volver al pedido</a>
+    <button type="button" id="imprimir-comprobante" hidden>Imprimir o guardar PDF</button>
+  </nav>
+  <main class="documento">
+    <header class="encabezado">
+      <div class="marca"><img src="{% static 'inventario/muebles-bravo.jpg' %}" alt="" width="559" height="349"><span>Muebles Bravo · Colbún</span></div>
+      <div><h1>{% block encabezado %}{% endblock %}</h1><p>{% block fecha %}{% endblock %}</p></div>
+    </header>
+    {% if modo_piloto %}<p class="aviso">Piloto · Datos de prueba</p>{% endif %}
+    <dl class="cliente">
+      <div><dt>Cliente</dt><dd>{{ pedido.nombre }}</dd></div>
+      <div><dt>Pedido</dt><dd>N.º {{ pedido.pk }}</dd></div>
+      {% block datos %}{% endblock %}
+    </dl>
+    {% block detalle %}{% endblock %}
+    <footer>Comprobante interno de Muebles Bravo. Contacto <a href="tel:+56992512845">+56 9 9251 2845</a>.</footer>
+  </main>
+</body>
+</html>

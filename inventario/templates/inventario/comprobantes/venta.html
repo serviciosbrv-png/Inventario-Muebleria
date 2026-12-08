@@ -1,0 +1,31 @@
+{% extends "inventario/comprobantes/base.html" %}
+{% load humanize %}
+{% block titulo %}Comprobante de venta {{ pedido.pk }}{% endblock %}
+{% block encabezado %}Comprobante de venta{% endblock %}
+{% block fecha %}Confirmado el {{ pedido.movimiento.fecha|date:"d/m/Y H:i" }}{% endblock %}
+{% block datos %}
+<div><dt>Estado actual</dt><dd>{{ pedido.estado }}</dd></div>
+<div><dt>Origen de la venta</dt><dd>{{ pedido.movimiento.get_origen_display }}</dd></div>
+{% endblock %}
+{% block detalle %}
+<div class="tabla">
+  <table>
+    <caption>Muebles vendidos</caption>
+    <thead><tr><th scope="col">Producto</th><th scope="col">Unidades</th><th scope="col">Devueltas</th><th scope="col">Precio unitario</th><th scope="col">Subtotal</th></tr></thead>
+    <tbody>{% for fila in filas %}
+      <tr><th scope="row">{{ fila.mueble.nombre }}<small>{{ fila.mueble.sku }}</small></th><td>{{ fila.cantidad }}</td><td>{{ fila.devueltas }}</td><td>${{ fila.precio_unitario|intcomma }}</td><td>${{ fila.subtotal|intcomma }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</div>
+<dl class="totales">
+  <div><dt>Importe original</dt><dd>${{ pedido.precio|intcomma }} CLP</dd></div>
+  {% if pedido.total_descontado %}<div><dt>Importe descontado</dt><dd>${{ pedido.total_descontado|intcomma }} CLP</dd></div>{% endif %}
+  <div class="destacado"><dt>Importe vigente</dt><dd>${{ pedido.importe_vigente|intcomma }} CLP</dd></div>
+  <div><dt>Abonos registrados</dt><dd>${{ pedido.pagado|intcomma }} CLP</dd></div>
+  {% if pedido.total_reembolsado %}
+  <div><dt>Reembolsos registrados</dt><dd>${{ pedido.total_reembolsado|intcomma }} CLP</dd></div>
+  <div><dt>Pagado neto</dt><dd>${{ pagado_neto|intcomma }} CLP</dd></div>
+  {% endif %}
+  <div class="destacado">{% if saldo_favor %}<dt>Saldo a favor</dt><dd>${{ saldo_favor|intcomma }} CLP</dd>{% else %}<dt>Saldo pendiente</dt><dd>${{ saldo|intcomma }} CLP</dd>{% endif %}</div>
+</dl>
+{% endblock %}

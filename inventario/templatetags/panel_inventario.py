@@ -3,7 +3,7 @@ from django.contrib import admin
 from django.db.models import Sum
 
 from inventario.models import Despacho, Mueble, Movimiento, Pedido, Reserva, Ubicacion, Visita
-from inventario.operacion import existencias, ventas_periodo
+from inventario.operacion import alertas_stock, ventas_periodo
 
 from inventario.roles import es_trabajador
 
@@ -19,7 +19,7 @@ def resumen_panel(context, app_list):
         for modelo in app["models"]
     }
     pendientes = (
-        ("Pedido", "Pedidos pendientes", "estado=pendiente", {"movimiento__isnull": True}),
+        ("Pedido", "Pedidos pendientes", "estado=pendiente", {"movimiento__isnull": True, "anulado__isnull": True}),
         ("Reserva", "Reservas por asignar", "estado=pendiente", {"cancelada": False, "ubicacion": "", "pedido__isnull": True}),
         ("Visita", "Visitas por agendar", "estado__exact=solicitada", {"estado": Visita.Estado.SOLICITADA}),
         ("Despacho", "Entregas por coordinar", "estado__exact=pendiente", {"estado": Despacho.Estado.PENDIENTE}),
@@ -36,7 +36,7 @@ def resumen_panel(context, app_list):
             })
     secciones = (
         ("Ventas y clientes", ("Pedido", "Reserva", "Abono", "Visita", "SolicitudMedida", "Despacho")),
-        ("Muebles e inventario", ("Mueble", "Movimiento")),
+        ("Muebles e inventario", ("Mueble", "Movimiento", "ConteoInventario")),
         ("Taller y fabricación", ("OrdenFabricacion", "Insumo", "MovimientoInsumo")),
     )
     grupos = [
@@ -57,12 +57,9 @@ def resumen_panel(context, app_list):
         totales = muebles.order_by().aggregate(total_taller=Sum("taller", default=0), total_local=Sum("local", default=0))
         panel["inventario"] = {"taller": totales["total_taller"], "local": totales["total_local"]}
         if not solo_taller:
-            bajo = []
-            for mueble, stock in existencias(muebles.filter(publicado=True)):
-                disponible = sum(fila["disponibles"] for fila in stock)
-                if disponible <= 1:
-                    bajo.append((mueble, disponible))
-            panel["stock_bajo"] = bajo[:8]
+            alertas = alertas_stock(muebles)
+            panel["stock_bajo"] = alertas[:5]
+            panel["total_alertas"] = len(alertas)
     if modelos.get("Pedido", {}).get("admin_url"):
         pedidos = admin.site.get_model_admin(Pedido).get_queryset(context.request)
         panel["ventas"] = ventas_periodo(pedidos, 7)

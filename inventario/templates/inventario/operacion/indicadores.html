@@ -17,6 +17,7 @@
     <p><strong class="bravo-numero">${{ panel.ventas.total|intcomma }}</strong> CLP</p>
     {% include "inventario/operacion/serie.html" with ventas=panel.ventas %}
     <a href="{% url 'reportes_operativo' %}">Ver reportes</a>
+    {% if user.is_superuser %} · <a href="{% url 'caja_diaria' %}">Cierre diario</a>{% endif %}
   </section>
   {% endif %}
 </div>
@@ -26,10 +27,16 @@
   {% if panel.stock_bajo %}
   <section class="bravo-tarjeta">
     <h2>Stock bajo</h2>
-    <p>Muebles publicados con una unidad disponible o menos en total.</p>
+    <p>{{ panel.total_alertas }} {{ panel.total_alertas|pluralize:"mueble,muebles" }} bajo el mínimo configurado.</p>
     <ul class="bravo-lista">
-      {% for mueble, cantidad in panel.stock_bajo %}<li><a href="{% url 'ficha_operativa' mueble.pk %}">{{ mueble.nombre }}</a><span class="bravo-aviso">{{ cantidad }} disponibles</span></li>{% endfor %}
+      {% for alerta in panel.stock_bajo %}
+      <li>
+        <a href="{% url 'ficha_operativa' alerta.mueble.pk %}">{{ alerta.mueble.nombre }}</a>
+        <span class="bravo-aviso">{% if alerta.trasladar %}Trasladar {{ alerta.trasladar }}{% endif %}{% if alerta.trasladar and alerta.reponer %} · {% endif %}{% if alerta.reponer %}Reponer {{ alerta.reponer }}{% endif %}</span>
+      </li>
+      {% endfor %}
     </ul>
+    <a href="{% url 'reposicion_operativa' %}">Revisar reposición</a>
   </section>
   {% endif %}
   {% if panel.movimientos %}

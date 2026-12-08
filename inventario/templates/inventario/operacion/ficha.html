@@ -18,8 +18,8 @@
   <section class="bravo-tarjeta">
     <h2>Distribución de existencias</h2>
     <div class="bravo-tabla"><table>
-      <thead><tr><th scope="col">Ubicación</th><th scope="col">Físico</th><th scope="col">Reservado</th><th scope="col">Disponible</th></tr></thead>
-      <tbody>{% for fila in stock %}<tr><th scope="row">{{ fila.nombre }}</th><td>{{ fila.fisico }}</td><td>{{ fila.reservadas|default_if_none:"—" }}</td><td>{{ fila.disponibles|default_if_none:"—" }}</td></tr>{% endfor %}</tbody>
+      <thead><tr><th scope="col">Ubicación</th><th scope="col">Físico</th><th scope="col">Reservado</th><th scope="col">Disponible</th>{% if not trabajador %}<th scope="col">Mínimo</th>{% endif %}</tr></thead>
+      <tbody>{% for fila in stock %}<tr><th scope="row">{{ fila.nombre }}</th><td>{{ fila.fisico }}</td><td>{{ fila.reservadas|default_if_none:"—" }}</td><td>{{ fila.disponibles|default_if_none:"—" }}</td>{% if not trabajador %}<td>{{ fila.minimo }}</td>{% endif %}</tr>{% endfor %}</tbody>
     </table></div>
   </section>
 </div>

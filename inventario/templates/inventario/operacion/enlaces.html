@@ -1,13 +1,18 @@
 <div class="bravo-enlaces">
   <a href="{% url 'ingresar' %}">Mi panel</a>
   {% if perms.inventario.view_mueble %}<a href="{% url 'inventario_operativo' %}">Inventario</a>{% endif %}
+  {% if perms.inventario.view_pedido and perms.inventario.view_mueble %}<a href="{% url 'reposicion_operativa' %}">Reposición de stock</a>{% endif %}
   {% if perms.inventario.add_pedido %}<a href="{% url 'punto_venta' %}">Punto de venta</a>{% endif %}
   {% if perms.inventario.view_ordenfabricacion %}<a href="{% url 'fabricacion_tablero' %}">Fabricación</a>{% endif %}
   {% if perms.inventario.view_solicitudmedida and perms.inventario.view_visita %}<a href="{% url 'proyectos_operativo' %}">Proyectos a medida</a>{% endif %}
   {% if perms.inventario.view_visita or perms.inventario.view_despacho %}<a href="{% url 'agenda_operativa' %}">Agenda</a>{% endif %}
   {% if perms.inventario.view_pedido %}
+    <a href="{% url 'seguimiento_operativo' %}">Entregas y cobros</a>
     <a href="{% url 'clientes_operativo' %}">Clientes</a>
     <a href="{% url 'reportes_operativo' %}">Reportes comerciales</a>
   {% endif %}
-  {% if user.is_superuser %}<a href="{% url 'auditoria_operativa' %}">Auditoría</a>{% endif %}
+  {% if user.is_superuser %}
+    <a href="{% url 'caja_diaria' %}">Cierre diario</a>
+    <a href="{% url 'auditoria_operativa' %}">Auditoría</a>
+  {% endif %}
 </div>

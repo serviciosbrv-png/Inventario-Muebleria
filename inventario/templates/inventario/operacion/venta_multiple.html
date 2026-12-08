@@ -1,0 +1,27 @@
+{% extends "inventario/operacion/base.html" %}
+{% load static %}
+{% block extrahead %}{{ block.super }}<script src="{% static 'inventario/venta-multiple.js' %}" defer></script>{% endblock %}
+{% block operacion %}
+<form method="post" class="bravo-pagina">
+  {% csrf_token %}
+  <section class="bravo-tarjeta">
+    <h2>Cliente</h2>
+    {{ cliente.as_p }}
+  </section>
+  <section class="bravo-tarjeta">
+    <h2>Muebles de la venta</h2>
+    <p>El pedido se confirma con los precios vigentes y descuenta las unidades del local.</p>
+    {{ lineas.management_form }}
+    {{ lineas.non_form_errors }}
+    <div id="lineas-venta">
+      {% for linea in lineas %}
+      {% include "inventario/operacion/linea_venta.html" %}
+      {% endfor %}
+    </div>
+    <template id="modelo-linea">{% include "inventario/operacion/linea_venta.html" with linea=lineas.empty_form %}</template>
+    <button type="button" id="anadir-linea" hidden>Añadir mueble</button>
+    <p id="total-venta" aria-live="polite" hidden></p>
+  </section>
+  <div class="bravo-acciones"><button type="submit">Confirmar venta</button><a href="{% url 'punto_venta' %}">Volver al punto de venta</a></div>
+</form>
+{% endblock %}

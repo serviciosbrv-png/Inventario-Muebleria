@@ -2,6 +2,8 @@
 {% load humanize %}
 {% block operacion %}
 <div class="bravo-acciones">
+  {% if user.is_superuser %}<a href="{% url 'importar_inventario' %}">Cargar planilla de inventario</a>{% endif %}
+  {% if perms.inventario.view_conteoinventario %}<a href="{% url 'admin:inventario_conteoinventario_changelist' %}">Ver conteos de inventario</a>{% endif %}
   <form method="get" class="bravo-filtros" role="search">
     <input type="hidden" name="vista" value="{{ vista }}">
     <label>Buscar<input type="search" name="q" value="{{ busqueda }}" placeholder="Nombre o código" maxlength="120"></label>

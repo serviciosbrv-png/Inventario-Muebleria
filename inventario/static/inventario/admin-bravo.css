@@ -90,3 +90,16 @@ fieldset.module.aligned { background: var(--body-bg); border: 1px solid var(--ha
 
 @font-face { font-family: Inter; src: url("fonts/inter-latin.woff2") format("woff2"); font-style: normal; font-weight: 100 900; font-display: swap; }
 :root { --font-family-primary: Inter, "Segoe UI", system-ui, sans-serif; }
+
+.bravo-tarjeta:focus-within, .modulo-operativo:focus-within { border-color: var(--link-fg); }
+.bravo-tabla tbody tr:hover { background: var(--selected-row); }
+#header .bravo-mi-panel:focus-visible, .bravo-enlaces a:focus-visible, .bravo-vistas a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+.bravo-linea-venta { display: grid; grid-template-columns: minmax(12rem, 2fr) minmax(5rem, 1fr) auto; align-items: end; gap: .65rem; padding: .6rem 0; border-top: 1px solid var(--hairline-color); }
+.bravo-linea-venta label { display: inline-block; margin-bottom: .2rem; }
+.bravo-linea-venta select, .bravo-linea-venta input[type=number] { display: block; width: 100%; }
+.bravo-linea-venta + button, #anadir-linea { margin-top: .8rem; }
+.bravo-pagina .bravo-tabla + form { margin-top: 1rem; }
+@media (max-width: 580px) { .bravo-linea-venta { grid-template-columns: 1fr; } }
+
+.cierre-saldos { margin-top: 1rem; }

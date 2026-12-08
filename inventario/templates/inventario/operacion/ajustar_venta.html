@@ -1,0 +1,23 @@
+{% extends "inventario/operacion/base.html" %}
+{% load humanize %}
+{% block operacion %}
+<div class="bravo-acciones"><a href="{% url 'admin:inventario_pedido_change' pedido.pk %}">Volver al pedido</a></div>
+<div class="bravo-cuadricula">
+  <section class="bravo-tarjeta">
+    <h2>{{ pedido.nombre }}</h2>
+    <p>{{ pedido.estado }}</p>
+    <p>Importe vigente <strong>${{ pedido.importe_vigente|intcomma }} CLP</strong></p>
+    <p>Abonado <strong>${{ pedido.pagado|intcomma }} CLP</strong></p>
+    <p>Reembolsado <strong>${{ pedido.reembolsado|intcomma }} CLP</strong></p>
+  </section>
+  <section class="bravo-tarjeta">
+    <h2>Registrar ajuste</h2>
+    <p>Anula pedidos que aún no salieron a entrega. Para los muebles que regresaron, selecciona Devolución e indica las unidades recibidas.</p>
+    <form method="post">
+      {% csrf_token %}
+      {{ formulario.as_p }}
+      <button type="submit">Registrar ajuste</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

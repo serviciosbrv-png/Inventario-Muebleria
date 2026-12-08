@@ -1,0 +1,32 @@
+{% extends "inventario/operacion/base.html" %}
+{% load humanize %}
+{% block operacion %}
+<div class="bravo-cuadricula">
+  {% if perms.inventario.view_despacho %}
+  <section class="bravo-tarjeta">
+    <h2>Entregas de hoy · {{ hoy|date:"d/m" }}</h2>
+    <ul class="bravo-lista">
+      {% for entrega in entregas %}
+      <li><a href="{% url 'admin:inventario_despacho_change' entrega.pk %}">Pedido {{ entrega.pedido_id }} · {{ entrega.get_modalidad_display }}</a><span>{{ entrega.programado_para|date:"H:i" }}</span></li>
+      {% empty %}<li>Sin entregas para hoy.</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="bravo-tarjeta">
+    <h2>Entregas por reprogramar</h2>
+    <ul class="bravo-lista">
+      {% for entrega in reprogramar %}
+      <li><a href="{% url 'admin:inventario_despacho_change' entrega.pk %}">Pedido {{ entrega.pedido_id }} · {{ entrega.get_modalidad_display }}</a><span>{{ entrega.programado_para|date:"d/m H:i"|default:"Sin fecha" }}</span></li>
+      {% empty %}<li>Sin entregas por reprogramar.</li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  <section class="bravo-tarjeta">
+    <h2>Ventas con saldo pendiente</h2>
+    <ul class="bravo-lista">
+      {% for pedido in pendientes %}
+      <li><a href="{% url 'admin:inventario_pedido_change' pedido.pk %}">Pedido {{ pedido.pk }} · {{ pedido.nombre }}</a><strong>${{ pedido.por_cobrar|intcomma }} CLP</strong></li>
+      {% empty %}<li>Sin saldos pendientes.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

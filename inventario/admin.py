@@ -1,20 +1,24 @@
 from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
-from django.db.models import Count, OuterRef, Q, Subquery, Sum
-from django.db.models.functions import Coalesce
+from django.db import models
+from django.db.models import Q, Sum
+from django.urls import reverse_lazy
 from django.utils.html import format_html
 
+from .ajustes_venta import con_saldos
 from .models import (
-    Abono, ConsumoFabricacion, Despacho, Insumo, Mueble, Movimiento, MovimientoInsumo,
+    Abono, ConsumoFabricacion, ConteoInventario, Despacho, Insumo, MedioPago, Mueble, Movimiento, MovimientoInsumo,
     OrdenFabricacion, Pedido, Reserva, SolicitudMedida, Ubicacion, Visita,
 )
 
 
 from .roles import es_trabajador, es_vendedor
+from .ventas import VentaLocalSelect, muebles_para_venta
 
 
 admin.site.site_header = "Gestión de la mueblería"
+admin.site.site_url = reverse_lazy("catalogo")
 admin.site.index_title = "Resumen de operaciones"
 admin.site.index_template = "inventario/panel.html"
 
@@ -120,6 +124,7 @@ class MuebleAdmin(StockPorUbicacionAdmin):
     fieldsets = (
         ("Identificación", {"fields": ("sku", "nombre", "categoria")}),
         ("Ficha de catálogo", {"fields": ("publicado", "precio", "descripcion", "material", "medidas", "foto")}),
+        ("Mínimos de stock", {"fields": ("minimo_taller", "minimo_local")}),
     )
     search_fields = ("sku", "nombre")
 
@@ -267,11 +272,17 @@ class EstadoPedidoFilter(admin.SimpleListFilter):
     parameter_name = "estado"
 
     def lookups(self, request, model_admin):
-        return (("pendiente", "Pendiente"), ("confirmado", "Confirmado"))
+        return (("pendiente", "Pendiente"), ("confirmado", "Venta vigente"), ("anulado", "Anulado"), ("devuelto", "Devuelto"))
 
     def queryset(self, request, queryset):
-        if self.value() in ("pendiente", "confirmado"):
-            return queryset.filter(movimiento__isnull=self.value() == "pendiente")
+        if self.value() == "pendiente":
+            return queryset.filter(anulado__isnull=True, movimiento__isnull=True)
+        if self.value() == "confirmado":
+            return queryset.filter(anulado__isnull=True, movimiento__isnull=False, descontado__lt=models.F("precio"))
+        if self.value() == "anulado":
+            return queryset.filter(anulado__isnull=False)
+        if self.value() == "devuelto":
+            return queryset.filter(anulado__isnull=True, movimiento__isnull=False, descontado__gte=models.F("precio"))
 
 
 class EstadoReservaFilter(admin.SimpleListFilter):
@@ -345,14 +356,12 @@ class PedidoAdminForm(forms.ModelForm):
         return origen
 
 
-class VentaLocalSelect(forms.Select):
-    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
-        opcion = super().create_option(name, value, label, selected, index, subindex, attrs)
-        mueble = getattr(value, "instance", None)
-        if mueble is not None:
-            opcion["attrs"]["data-precio"] = mueble.precio or ""
-            opcion["attrs"]["data-disponible"] = max(0, mueble.local - mueble.apartadas_local)
-        return opcion
+class PedidoVendedorForm(PedidoAdminForm):
+    origen = forms.ChoiceField(
+        label="Confirmar y descontar de",
+        choices=[("", "---------"), (Ubicacion.LOCAL, Ubicacion.LOCAL.label)],
+        required=False,
+    )
 
 
 class VentaLocalForm(forms.ModelForm):
@@ -366,17 +375,12 @@ class VentaLocalForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        apartadas = Reserva.objects.filter(
-            mueble_id=OuterRef("pk"), ubicacion=Ubicacion.LOCAL, cancelada=False,
-        ).order_by().values("mueble_id").annotate(cantidad=Count("pk")).values("cantidad")
         campo = self.fields["mueble"]
         campo.help_text = format_html(
             '<span class="bravo-resumen-venta" id="resumen-venta-local" aria-live="polite">{}</span>',
             "Consulta el precio y stock del local al seleccionar un mueble.",
         )
-        campo.queryset = con_stock_por_ubicacion(campo.queryset).annotate(
-            apartadas_local=Coalesce(Subquery(apartadas), 0),
-        )
+        campo.queryset = muebles_para_venta(campo.queryset)
 
     def clean_mueble(self):
         mueble = self.cleaned_data["mueble"]
@@ -401,18 +405,15 @@ class PedidoAdmin(admin.ModelAdmin):
     readonly_fields = ("mueble", "nombre", "correo", "precio", "estado", "fecha", "movimiento", "abonado", "saldo")
 
     def get_queryset(self, request):
-        queryset = super().get_queryset(request).annotate(pagado=Sum("abonos__monto", default=0))
+        queryset = con_saldos(super().get_queryset(request))
         return pedidos_del_local(queryset) if es_vendedor(request) else queryset
 
     def get_form(self, request, obj=None, **kwargs):
         if obj is None:
             kwargs["form"] = VentaLocalForm
-        formulario = super().get_form(request, obj, **kwargs)
-        if obj and es_vendedor(request) and "origen" in formulario.base_fields:
-            formulario.base_fields["origen"].choices = [
-                ("", "---------"), (Ubicacion.LOCAL, Ubicacion.LOCAL.label),
-            ]
-        return formulario
+        elif es_vendedor(request):
+            kwargs["form"] = PedidoVendedorForm
+        return super().get_form(request, obj, **kwargs)
 
     def get_readonly_fields(self, request, obj=None):
         return self.readonly_fields if obj else ()
@@ -423,18 +424,18 @@ class PedidoAdmin(admin.ModelAdmin):
 
     @admin.display(description="Saldo (CLP)")
     def saldo(self, pedido):
-        return pedido.precio - pedido.pagado if pedido.movimiento_id else None
+        return max(0, pedido.importe_vigente - pedido.pagado + pedido.total_reembolsado) if pedido.movimiento_id else None
 
     def get_fields(self, request, obj=None):
         if obj is None:
             return ("mueble", "nombre", "correo")
-        return self.readonly_fields + ("origen",) if not obj.movimiento_id else self.readonly_fields
+        return self.readonly_fields + ("origen",) if not obj.movimiento_id and not obj.anulado else self.readonly_fields
 
     def has_delete_permission(self, request, obj=None):
         return False
 
     def has_change_permission(self, request, obj=None):
-        return (obj is None or not obj.movimiento_id) and super().has_change_permission(request, obj)
+        return (obj is None or (not obj.movimiento_id and not obj.anulado)) and super().has_change_permission(request, obj)
 
     def save_model(self, request, obj, form, change):
         if change:
@@ -455,16 +456,21 @@ class PedidoAdmin(admin.ModelAdmin):
             abono_admin = self.admin_site.get_model_admin(Abono)
             despacho_admin = self.admin_site.get_model_admin(Despacho)
             despacho = getattr(obj, "despacho", None)
+            cerrado = obj.anulado or obj.importe_vigente == 0
             context.update({
                 "ubicacion_venta": obj.movimiento.get_origen_display() if obj.movimiento_id else None,
+                "detalle_venta": obj.detalles.select_related("movimiento__mueble"),
                 "historial_abonos": (
                     obj.abonos.all() if obj.movimiento_id and abono_admin.has_view_or_change_permission(request) else None
                 ),
-                "registrar_abono": obj.movimiento_id and abono_admin.has_add_permission(request),
+                "registrar_abono": not cerrado and obj.movimiento_id and abono_admin.has_add_permission(request),
+                "ajustes_venta": obj.ajustes_venta.select_related("responsable") if request.user.is_superuser else None,
+                "ajustar_venta": request.user.is_superuser,
+                "favor_cliente": max(0, obj.pagado - obj.total_reembolsado - obj.importe_vigente),
                 "mostrar_entrega": despacho_admin.has_view_or_change_permission(request),
                 "entrega_pedido": despacho,
                 "ver_entrega": despacho and despacho_admin.has_view_or_change_permission(request, despacho),
-                "registrar_entrega": not despacho and despacho_admin.has_add_permission(request),
+                "registrar_entrega": not cerrado and not despacho and despacho_admin.has_add_permission(request),
             })
         return super().render_change_form(request, context, add, change, form_url, obj)
 
@@ -545,7 +551,7 @@ class DespachoAdmin(admin.ModelAdmin):
         return formulario
 
     def has_change_permission(self, request, obj=None):
-        if obj and es_vendedor(request) and obj.estado in (Despacho.Estado.EN_RUTA, Despacho.Estado.ENTREGADO):
+        if obj and es_vendedor(request) and obj.estado in (Despacho.Estado.EN_RUTA, Despacho.Estado.ENTREGADO, Despacho.Estado.CANCELADO):
             return False
         return super().has_change_permission(request, obj)
 
@@ -647,8 +653,15 @@ class OrdenFabricacionAdmin(admin.ModelAdmin):
 
 @admin.register(Abono)
 class AbonoAdmin(admin.ModelAdmin):
-    list_display = ("pedido", "monto", "referencia", "registrado")
-    fields = ("pedido", "monto", "referencia", "registrado")
+    list_display = ("pedido", "monto", "medio_pago", "referencia", "registrado")
+    list_filter = ("medio_pago",)
+    fields = ("pedido", "monto", "medio_pago", "referencia", "registrado")
+
+    def formfield_for_choice_field(self, db_field, request, **kwargs):
+        if db_field.name == "medio_pago":
+            kwargs["choices"] = [("", "Selecciona el medio de pago"), *MedioPago.registrables()]
+            kwargs["initial"] = ""
+        return super().formfield_for_choice_field(db_field, request, **kwargs)
     readonly_fields = ("registrado",)
     list_select_related = ("pedido__mueble",)
     search_fields = ("pedido__nombre", "pedido__correo", "referencia")
@@ -658,3 +671,51 @@ class AbonoAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+
+@admin.register(ConteoInventario)
+class ConteoInventarioAdmin(admin.ModelAdmin):
+    list_display = ("fecha", "articulo", "ubicacion", "cantidad_registrada", "cantidad_contada", "diferencia", "aplicado")
+    list_filter = ("ubicacion", "aplicado")
+    list_select_related = ("mueble", "insumo")
+    search_fields = ("mueble__sku", "mueble__nombre", "insumo__sku", "insumo__nombre")
+    readonly_fields = ("cantidad_registrada", "diferencia", "fecha", "aplicado", "movimiento_mueble", "movimiento_insumo")
+    actions = ("aplicar_seleccionados",)
+
+    def get_queryset(self, request):
+        conteos = super().get_queryset(request)
+        return conteos.filter(ubicacion=Ubicacion.TALLER) if es_trabajador(request) else conteos
+
+    def get_list_filter(self, request):
+        return ("aplicado",) if es_trabajador(request) else super().get_list_filter(request)
+
+    def get_fields(self, request, obj=None):
+        campos = ("mueble", "insumo", "cantidad_contada", "notas")
+        if not es_trabajador(request) or obj:
+            campos += ("ubicacion",)
+        return campos + self.readonly_fields if obj else campos
+
+    def has_change_permission(self, request, obj=None):
+        return obj is None and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def save_model(self, request, obj, form, change):
+        if es_trabajador(request):
+            obj.ubicacion = Ubicacion.TALLER
+        obj.tomar_referencia()
+        super().save_model(request, obj, form, change)
+
+    @admin.action(permissions=["change"], description="Aplicar ajustes de los conteos seleccionados")
+    def aplicar_seleccionados(self, request, queryset):
+        ubicacion = Ubicacion.TALLER if es_trabajador(request) else None
+        for pk in queryset.values_list("pk", flat=True):
+            try:
+                conteo = ConteoInventario.aplicar(pk, ubicacion_permitida=ubicacion)
+            except ValidationError as error:
+                self.message_user(request, f"Conteo {pk}: {' '.join(error.messages)}", level=messages.ERROR)
+            else:
+                self.log_change(request, conteo, "Conteo aplicado al inventario.")
+                self.message_user(request, f"Conteo {pk} aplicado.", level=messages.SUCCESS)

@@ -3,15 +3,27 @@
 {% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'inventario/pedido.css' %}">{% endblock %}
 {% block after_field_sets %}
 {{ block.super }}
-{% if ubicacion_venta or mostrar_entrega or registrar_entrega %}
+{% if ubicacion_venta or mostrar_entrega or registrar_entrega or ajustar_venta %}
 <div class="pedido-resumen">
   {% if ubicacion_venta %}
   <section class="pedido-seccion" aria-labelledby="venta-titulo">
-    <h2 id="venta-titulo">Venta confirmada</h2>
+    <h2 id="venta-titulo">{% if original.estado == "Confirmado" %}Venta confirmada{% else %}{{ original.estado }}{% endif %}</h2>
     <dl>
       <div><dt>Origen</dt><dd>{{ ubicacion_venta }}</dd></div>
+      <div><dt>Importe vigente</dt><dd>${{ original.importe_vigente|intcomma }} CLP</dd></div>
       <div><dt>Fecha de confirmación</dt><dd>{{ original.movimiento.fecha|date:"d/m/Y H:i" }}</dd></div>
     </dl>
+  </section>
+  {% endif %}
+  {% if detalle_venta %}
+  <section class="pedido-seccion" aria-labelledby="detalle-venta-titulo">
+    <h2 id="detalle-venta-titulo">Muebles vendidos</h2>
+    <ul>
+    {% for linea in detalle_venta %}
+      <li><strong>{{ linea.movimiento.mueble.nombre }}</strong>
+      <span>{{ linea.movimiento.cantidad }} un. × ${{ linea.precio_unitario|intcomma }} = ${{ linea.subtotal|intcomma }}</span></li>
+    {% endfor %}
+    </ul>
   </section>
   {% endif %}
   {% if historial_abonos is not None or registrar_abono %}
@@ -22,7 +34,7 @@
       {% for abono in historial_abonos %}
         <li>
           <strong>${{ abono.monto|intcomma }}</strong>
-          <span>{{ abono.registrado|date:"d/m/Y H:i" }}{% if abono.referencia %} · {{ abono.referencia }}{% endif %}</span>
+          <span>{{ abono.registrado|date:"d/m/Y H:i" }} · {{ abono.get_medio_pago_display }}{% if abono.referencia %} · {{ abono.referencia }}{% endif %}</span>
         </li>
       {% empty %}<li>Todavía no hay abonos registrados.</li>{% endfor %}
       </ul>
@@ -30,6 +42,18 @@
     {% if registrar_abono %}
       <a class="button" href="{% url 'admin:inventario_abono_add' %}?pedido={{ original.pk }}">Registrar abono</a>
     {% endif %}
+  </section>
+  {% endif %}
+  {% if ajustar_venta %}
+  <section class="pedido-seccion" aria-labelledby="ajustes-titulo">
+    <h2 id="ajustes-titulo">Anulaciones y devoluciones</h2>
+    {% if favor_cliente %}<p>Saldo a favor del cliente <strong>${{ favor_cliente|intcomma }} CLP</strong></p>{% endif %}
+    <ul>{% for ajuste in ajustes_venta %}
+      <li><strong>{{ ajuste.get_tipo_display }}</strong><span>{{ ajuste.motivo }} · {{ ajuste.responsable.get_username }} · {{ ajuste.fecha|date:"d/m H:i" }}</span>
+      {% if ajuste.descuento %}<span>Importe descontado ${{ ajuste.descuento|intcomma }} CLP</span>{% endif %}
+      {% if ajuste.reembolso %}<span>Reembolso ${{ ajuste.reembolso|intcomma }} CLP · {{ ajuste.get_medio_reembolso_display }}</span>{% endif %}</li>
+    {% empty %}<li>Sin ajustes registrados.</li>{% endfor %}</ul>
+    <a class="button" href="{% url 'ajustar_venta' original.pk %}">Registrar ajuste</a>
   </section>
   {% endif %}
   {% if mostrar_entrega or registrar_entrega %}

@@ -1,0 +1,31 @@
+{% extends "inventario/operacion/base.html" %}
+{% load humanize %}
+{% block operacion %}
+<form method="get" class="bravo-acciones">
+  <div>{{ formulario.fecha.label_tag }} {{ formulario.fecha }}{{ formulario.fecha.errors }}</div>
+  <button type="submit">Consultar cierre</button>
+</form>
+{% if caja %}
+<div class="bravo-cuadricula">
+  <section class="bravo-tarjeta"><h2>Cobrado en el día</h2><p class="bravo-numero">${{ caja.cobrado|intcomma }} CLP</p></section>
+  <section class="bravo-tarjeta"><h2>Reembolsado en el día</h2><p class="bravo-numero">${{ caja.reembolsado|intcomma }} CLP</p></section>
+  <section class="bravo-tarjeta"><h2>Ingreso neto del día</h2><p class="bravo-numero">${{ caja.neto|intcomma }} CLP</p></section>
+</div>
+<div class="bravo-tabla">
+  <table>
+    <caption>Movimientos del {{ fecha|date:"d/m/Y" }}</caption>
+    <thead><tr><th scope="col">Medio</th><th scope="col">Cobrado</th><th scope="col">Reembolsado</th><th scope="col">Neto</th></tr></thead>
+    <tbody>{% for fila in caja.filas %}
+      <tr><th scope="row">{{ fila.medio }}</th>
+      <td>${{ fila.cobrado|intcomma }}<small>{{ fila.cobros }} cobro{{ fila.cobros|pluralize:"s" }}</small></td>
+      <td>${{ fila.reembolsado|intcomma }}<small>{{ fila.reembolsos }} reembolso{{ fila.reembolsos|pluralize:"s" }}</small></td>
+      <td>${{ fila.neto|intcomma }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</div>
+<div class="bravo-cuadricula cierre-saldos">
+  <section class="bravo-tarjeta"><h2>Por cobrar al cierre</h2><p class="bravo-numero">${{ caja.por_cobrar|intcomma }} CLP</p></section>
+  <section class="bravo-tarjeta"><h2>Saldo a favor de clientes al cierre</h2><p class="bravo-numero">${{ caja.a_favor|intcomma }} CLP</p></section>
+</div>
+{% endif %}
+{% endblock %}

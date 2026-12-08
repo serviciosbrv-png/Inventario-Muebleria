@@ -1,7 +1,7 @@
 {% extends "inventario/operacion/base.html" %}
 {% load humanize %}
 {% block operacion %}
-<div class="bravo-acciones"><a class="button" href="{% url 'admin:inventario_pedido_add' %}">Abrir formulario de venta</a></div>
+<div class="bravo-acciones"><a class="button" href="{% url 'venta_multiple' %}">Vender varios muebles</a><a class="button" href="{% url 'admin:inventario_pedido_add' %}">Abrir formulario de venta</a></div>
 <div class="bravo-cuadricula">
   {% for mueble,stock in filas %}
   <article class="bravo-tarjeta">

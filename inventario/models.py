@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator, MinValueValidator
 from django.db import models, transaction
@@ -24,6 +25,8 @@ class Mueble(models.Model):
         OFICINA = "oficina", "Oficina"
         OTROS = "otros", "Otros"
 
+    minimo_taller = models.PositiveIntegerField("Mínimo del taller", default=2, help_text="Usa 0 para desactivar esta alerta.")
+    minimo_local = models.PositiveIntegerField("Mínimo del local", default=2, help_text="Usa 0 para desactivar esta alerta.")
     categoria = models.CharField(max_length=20, choices=Categoria.choices, blank=True)
     descripcion = models.TextField("Descripción", max_length=1500, blank=True)
     material = models.CharField(max_length=150, blank=True)
@@ -171,6 +174,7 @@ class Pedido(models.Model):
         Movimiento, on_delete=models.PROTECT, null=True, blank=True, editable=False
     )
     fecha = models.DateTimeField(auto_now_add=True)
+    anulado = models.DateTimeField(null=True, editable=False)
 
     class Meta:
         ordering = ["-fecha", "-pk"]
@@ -180,7 +184,29 @@ class Pedido(models.Model):
 
     @property
     def estado(self):
-        return "Confirmado" if self.movimiento_id else "Pendiente"
+        if self.anulado:
+            return "Anulado"
+        if self.movimiento_id:
+            if self.importe_vigente == 0:
+                return "Devuelto"
+            return "Devolución parcial" if self.total_descontado else "Confirmado"
+        return "Pendiente"
+
+    @property
+    def total_descontado(self):
+        if hasattr(self, "descontado"):
+            return self.descontado
+        return self.ajustes_venta.aggregate(total=Sum("descuento", default=0))["total"]
+
+    @property
+    def importe_vigente(self):
+        return self.precio - self.total_descontado
+
+    @property
+    def total_reembolsado(self):
+        if hasattr(self, "reembolsado"):
+            return self.reembolsado
+        return self.ajustes_venta.aggregate(total=Sum("reembolso", default=0))["total"]
 
 
 class Visita(models.Model):
@@ -227,6 +253,7 @@ class Despacho(models.Model):
         PROGRAMADO = "programado", "Programado"
         EN_RUTA = "en_ruta", "En ruta"
         ENTREGADO = "entregado", "Entregado o retirado"
+        CANCELADO = "cancelado", "Cancelado"
         REPROGRAMAR = "reprogramar", "Por reprogramar"
 
     pedido = models.OneToOneField(
@@ -249,9 +276,11 @@ class Despacho(models.Model):
     def clean(self):
         super().clean()
         errores = {}
+        if self.pedido_id and (self.pedido.anulado or self.pedido.importe_vigente == 0) and self.estado != self.Estado.CANCELADO:
+            errores["estado"] = "El pedido está cerrado. Su entrega debe estar cancelada."
         if (
             self.pedido_id and not self.pedido.movimiento_id
-            and self.estado not in (self.Estado.PROGRAMADO, self.Estado.REPROGRAMAR)
+            and self.estado not in (self.Estado.PROGRAMADO, self.Estado.REPROGRAMAR, self.Estado.CANCELADO)
         ):
             errores["estado"] = "Antes de confirmar la venta puedes programar o reprogramar la entrega."
         if self.modalidad in (self.Modalidad.ENVIO, self.Modalidad.INSTALAR):
@@ -410,12 +439,24 @@ class ConsumoFabricacion(models.Model):
             raise ValidationError({"cantidad": "Ingresa una cantidad entera para este insumo."})
 
 
+class MedioPago(models.TextChoices):
+    EFECTIVO = "efectivo", "Efectivo"
+    TRANSFERENCIA = "transferencia", "Transferencia"
+    TARJETA = "tarjeta", "Tarjeta"
+    SIN_REGISTRO = "sin_registro", "Sin medio registrado"
+
+    @classmethod
+    def registrables(cls):
+        return [(valor, nombre) for valor, nombre in cls.choices if valor != cls.SIN_REGISTRO]
+
+
 class Abono(models.Model):
     pedido = models.ForeignKey(
         Pedido, on_delete=models.PROTECT, related_name="abonos",
         limit_choices_to={"movimiento__isnull": False},
     )
     monto = models.PositiveIntegerField("Monto (CLP)", validators=[MinValueValidator(1)])
+    medio_pago = models.CharField("Medio de pago", max_length=13, choices=MedioPago.choices, default=MedioPago.SIN_REGISTRO)
     referencia = models.CharField(max_length=160, blank=True)
     registrado = models.DateTimeField(auto_now_add=True)
 
@@ -436,7 +477,8 @@ class Abono(models.Model):
             abonado = self.pedido.abonos.exclude(pk=self.pk).aggregate(
                 total=Sum("monto", default=0)
             )["total"]
-            if self.monto > self.pedido.precio - abonado:
+            pagado_neto = abonado - self.pedido.total_reembolsado
+            if self.monto > self.pedido.importe_vigente - pagado_neto:
                 raise ValidationError({"monto": "El abono supera el saldo del pedido."})
 
 
@@ -466,3 +508,137 @@ class SolicitudMedida(models.Model):
 
     def __str__(self):
         return self.nombre
+
+
+
+class DetalleVenta(models.Model):
+    pedido = models.ForeignKey(Pedido, on_delete=models.PROTECT, related_name="detalles")
+    movimiento = models.OneToOneField(Movimiento, on_delete=models.PROTECT)
+    precio_unitario = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+
+    class Meta:
+        ordering = ["pk"]
+
+    @property
+    def subtotal(self):
+        return self.precio_unitario * self.movimiento.cantidad
+
+
+class ConteoInventario(models.Model):
+    mueble = models.ForeignKey(Mueble, on_delete=models.PROTECT, blank=True, null=True)
+    insumo = models.ForeignKey(Insumo, on_delete=models.PROTECT, blank=True, null=True)
+    ubicacion = models.CharField(max_length=10, choices=Ubicacion.choices, default=Ubicacion.TALLER)
+    cantidad_contada = models.DecimalField(
+        max_digits=12, decimal_places=3, validators=[MinValueValidator(Decimal("0"))],
+    )
+    cantidad_registrada = models.DecimalField(max_digits=12, decimal_places=3, editable=False)
+    revision = models.PositiveBigIntegerField(editable=False)
+    notas = models.CharField(max_length=200, blank=True)
+    fecha = models.DateTimeField(auto_now_add=True)
+    aplicado = models.DateTimeField(null=True, editable=False)
+    movimiento_mueble = models.OneToOneField(Movimiento, on_delete=models.PROTECT, null=True, editable=False)
+    movimiento_insumo = models.OneToOneField(MovimientoInsumo, on_delete=models.PROTECT, null=True, editable=False)
+
+    class Meta:
+        ordering = ["-fecha", "-pk"]
+        verbose_name = "conteo de inventario"
+        verbose_name_plural = "conteos de inventario"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(mueble__isnull=False, insumo__isnull=True) | Q(mueble__isnull=True, insumo__isnull=False),
+                name="conteo_un_solo_articulo",
+            ),
+        ]
+
+    @property
+    def articulo(self):
+        return self.mueble if self.mueble_id else self.insumo
+
+    @property
+    def diferencia(self):
+        return self.cantidad_contada - self.cantidad_registrada
+
+    def clean(self):
+        super().clean()
+        if bool(self.mueble_id) == bool(self.insumo_id):
+            raise ValidationError("Selecciona un mueble o un insumo para el conteo.")
+        unidades_enteras = self.mueble_id or self.insumo.unidad == Insumo.Unidad.UNIDAD
+        if unidades_enteras and self.cantidad_contada is not None and self.cantidad_contada % 1:
+            raise ValidationError({"cantidad_contada": "Ingresa un número entero de unidades."})
+
+    def tomar_referencia(self):
+        self.cantidad_registrada = self.articulo.stock_en(self.ubicacion)
+        self.revision = self.articulo.movimientos.filter(
+            Q(origen=self.ubicacion) | Q(destino=self.ubicacion)
+        ).aggregate(ultima=models.Max("pk"))["ultima"] or 0
+
+    @classmethod
+    @transaction.atomic
+    def aplicar(cls, pk, ubicacion_permitida=None):
+        conteos = cls.objects.select_for_update()
+        if ubicacion_permitida:
+            conteos = conteos.filter(ubicacion=ubicacion_permitida)
+        conteo = conteos.get(pk=pk)
+        if conteo.aplicado:
+            raise ValidationError("Este conteo ya fue aplicado.")
+        referencia = (conteo.cantidad_registrada, conteo.revision)
+        conteo.tomar_referencia()
+        if referencia != (conteo.cantidad_registrada, conteo.revision):
+            raise ValidationError("El stock tuvo movimientos desde el conteo. Registra un conteo actualizado.")
+
+        diferencia = conteo.diferencia
+        if diferencia:
+            campos = {
+                "origen": conteo.ubicacion if diferencia < 0 else "",
+                "destino": conteo.ubicacion if diferencia > 0 else "",
+                "motivo": f"Ajuste por conteo {conteo.pk}",
+            }
+            if conteo.mueble_id:
+                movimiento = Movimiento(mueble=conteo.mueble, cantidad=int(abs(diferencia)), **campos)
+            else:
+                movimiento = MovimientoInsumo(insumo=conteo.insumo, cantidad=abs(diferencia), **campos)
+            movimiento.full_clean()
+            movimiento.save()
+            if conteo.mueble_id:
+                conteo.movimiento_mueble = movimiento
+            else:
+                conteo.movimiento_insumo = movimiento
+        conteo.aplicado = timezone.now()
+        conteo.save(update_fields=["aplicado", "movimiento_mueble", "movimiento_insumo"])
+        return conteo
+
+
+class AjusteVenta(models.Model):
+    class Tipo(models.TextChoices):
+        ANULACION = "anulacion", "Anulación"
+        DEVOLUCION = "devolucion", "Devolución"
+        REEMBOLSO = "reembolso", "Reembolso registrado"
+
+    pedido = models.ForeignKey(Pedido, on_delete=models.PROTECT, related_name="ajustes_venta")
+    tipo = models.CharField(max_length=10, choices=Tipo.choices)
+    motivo = models.CharField(max_length=200)
+    descuento = models.PositiveIntegerField("Importe descontado (CLP)", default=0)
+    reembolso = models.PositiveIntegerField("Reembolso registrado (CLP)", default=0)
+    medio_reembolso = models.CharField(
+        "Medio del reembolso", max_length=13, choices=MedioPago.choices, default=MedioPago.SIN_REGISTRO,
+    )
+    responsable = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-fecha", "-pk"]
+        verbose_name = "ajuste de venta"
+        verbose_name_plural = "ajustes de venta"
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} · pedido {self.pedido_id}"
+
+
+class LineaDevuelta(models.Model):
+    ajuste = models.ForeignKey(AjusteVenta, on_delete=models.PROTECT, related_name="lineas")
+    venta = models.ForeignKey(Movimiento, on_delete=models.PROTECT, related_name="devoluciones")
+    entrada = models.OneToOneField(Movimiento, on_delete=models.PROTECT, related_name="linea_devuelta")
+
+    class Meta:
+        verbose_name = "unidad devuelta"
+        verbose_name_plural = "unidades devueltas"

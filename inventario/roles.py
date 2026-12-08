@@ -19,6 +19,7 @@ PERMISOS_TRABAJADOR = {
     "movimientoinsumo": ("view", "add"),
     "ordenfabricacion": ("view", "add", "change"),
     "consumofabricacion": ("view", "add", "change", "delete"),
+    "conteoinventario": ("view", "add", "change"),
 }
 
 

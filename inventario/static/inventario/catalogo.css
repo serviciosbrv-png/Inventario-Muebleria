@@ -103,3 +103,27 @@ main > form:not(.filtros) { padding: clamp(1rem, 4vw, 2rem); max-width: 36rem; b
 .portada .secundario { background: #fbecde; color: #701e20; border-color: #fbecde; }
 .apariencia { display: flex; align-items: center; gap: .4rem; font-size: .85rem; }
 .apariencia select { width: auto; min-height: 2rem; padding: .2rem .45rem; }
+
+.acceso-principal {
+  display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  max-width: 58rem; min-height: 29rem; margin: clamp(1rem, 4vw, 3.2rem) auto;
+  background: var(--papel); border: 1px solid var(--borde); border-radius: .85rem; overflow: hidden;
+  box-shadow: 0 .8rem 2.4rem #30171614;
+}
+.acceso-presentacion, .acceso-panel { display: flex; flex-direction: column; justify-content: center; padding: clamp(1.4rem, 5vw, 3.25rem); }
+.acceso-presentacion { background: linear-gradient(145deg, #72282b, #42191b); color: #fff5ed; }
+.acceso-presentacion h1 { font-size: clamp(2.45rem, 5vw, 4.3rem); margin-bottom: .3em; }
+.acceso-presentacion p { margin: 0 0 1.6rem; color: #f5d9d5; }
+.acceso-presentacion a { color: #fff5ed; width: fit-content; }
+.acceso-panel h2 { font: 700 clamp(1.65rem, 3vw, 2.15rem)/1.2 Inter, system-ui, sans-serif; margin: 0; }
+.acceso-panel p { margin: .4rem 0 1.15rem; color: var(--suave); }
+.acceso-panel .formulario-acceso { border: 0; border-radius: 0; padding: 0; background: transparent; }
+.acceso-panel .errorlist { margin-block: .3rem; padding: .6rem .8rem .6rem 1.7rem; background: #fce6e1; border-radius: .35rem; }
+.acceso-panel .boton { margin-top: .25rem; }
+.producto:hover, .producto:focus-within { border-color: var(--marca); }
+@media (max-width: 42rem) {
+  .acceso-principal { grid-template-columns: 1fr; margin-top: .65rem; }
+  .acceso-presentacion { padding-block: 1.5rem; }
+  .acceso-presentacion h1 { max-width: 15ch; }
+  .acceso-presentacion p { margin-bottom: .65rem; }
+}

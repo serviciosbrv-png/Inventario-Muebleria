@@ -1,0 +1,34 @@
+{% extends "inventario/operacion/base.html" %}
+{% load humanize %}
+{% block operacion %}
+{% if errores_confirmacion %}
+<ul class="errorlist">{% for error in errores_confirmacion %}<li>{{ error }}</li>{% endfor %}</ul>
+{% endif %}
+{% if revision %}
+<p>Revisa las fichas y cantidades antes de aplicar la planilla. Los precios vacíos conservan el precio de las fichas existentes.</p>
+<div class="bravo-tabla"><table>
+  <thead><tr><th scope="col">Código</th><th scope="col">Nombre</th><th scope="col">Precio (CLP)</th><th scope="col">Taller</th><th scope="col">Local</th><th scope="col">Acción</th></tr></thead>
+  <tbody>{% for fila in revision %}
+  <tr><th scope="row">{{ fila.sku }}</th><td>{{ fila.nombre }}</td><td>{% if fila.precio %}${{ fila.precio|intcomma }}{% else %}—{% endif %}</td><td>{{ fila.stock_taller }}</td><td>{{ fila.stock_local }}</td><td>{{ fila.accion }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+<form method="post" class="bravo-acciones">
+  {% csrf_token %}
+  <input type="hidden" name="accion" value="confirmar">
+  <input type="hidden" name="token" value="{{ token }}">
+  <button type="submit">Aplicar planilla</button>
+  <a href="{% url 'importar_inventario' %}">Cargar otra planilla</a>
+</form>
+{% else %}
+<section class="bravo-tarjeta">
+  <h2>Subir planilla</h2>
+  <p>Completa la plantilla y guárdala como CSV en UTF-8. Usa cantidades y precios sin separadores de miles.</p>
+  <p><a href="{% url 'plantilla_inventario' %}">Descargar plantilla CSV</a></p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ formulario.as_p }}
+    <button type="submit">Revisar planilla</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

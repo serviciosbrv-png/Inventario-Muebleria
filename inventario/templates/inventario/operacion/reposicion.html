@@ -1,0 +1,27 @@
+{% extends "inventario/operacion/base.html" %}
+{% block operacion %}
+<p>Las sugerencias usan las existencias disponibles después de descontar reservas. Para proponer un traslado, se conserva el mínimo del taller.</p>
+<div class="bravo-tabla"><table>
+  <thead><tr><th scope="col">Mueble</th><th scope="col">Taller disponible / mínimo</th><th scope="col">Local disponible / mínimo</th><th scope="col">Acción sugerida</th></tr></thead>
+  <tbody>
+  {% for alerta in pagina %}
+  <tr>
+    <th scope="row"><a href="{% url 'ficha_operativa' alerta.mueble.pk %}">{{ alerta.mueble.nombre }}</a><small>{{ alerta.mueble.sku }}</small></th>
+    <td>{{ alerta.taller.disponibles }} / {{ alerta.taller.minimo }}</td>
+    <td>{{ alerta.local.disponibles }} / {{ alerta.local.minimo }}</td>
+    <td>
+      {% if alerta.trasladar %}<strong>Trasladar {{ alerta.trasladar }} al local</strong>{% endif %}
+      {% if alerta.reponer %}<small>Fabricar o reponer {{ alerta.reponer }}</small>{% endif %}
+    </td>
+  </tr>
+  {% empty %}<tr><td colspan="4">No hay muebles bajo sus mínimos configurados.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% if pagina.has_other_pages %}
+<nav class="bravo-vistas" aria-label="Páginas de reposición">
+  {% if pagina.has_previous %}<a href="?page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  {% if pagina.has_next %}<a href="?page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

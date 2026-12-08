@@ -1,0 +1,25 @@
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  :is(main#contenido, main#content-start) { view-transition-name: bravo-contenido; }
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation-duration: 160ms;
+  }
+  ::view-transition-old(bravo-contenido) {
+    animation: bravo-salida 120ms ease-in both;
+  }
+  ::view-transition-new(bravo-contenido) {
+    animation: bravo-entrada 190ms cubic-bezier(.2,.65,.3,1) both;
+  }
+
+  :is(.boton, .button, .bravo-enlaces a, .bravo-vistas a, .producto, .bravo-tarjeta, input, select, textarea) {
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  }
+  @keyframes bravo-salida {
+    to { opacity: 0; transform: translateY(-4px); }
+  }
+  @keyframes bravo-entrada {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

@@ -242,7 +242,7 @@ class OperacionesMuebleriaTest(TestCase):
             mueble=mueble, nombre="Ana", correo="ana@example.com", precio=45000
         )
         agregar = reverse("admin:inventario_abono_add")
-        datos = {"pedido": pedido.pk, "monto": 20000, "referencia": "Transferencia"}
+        datos = {"pedido": pedido.pk, "monto": 20000, "medio_pago": "transferencia", "referencia": "Transferencia"}
         self.assertEqual(self.client.post(agregar, datos).status_code, 200)
         self.assertFalse(pedido.abonos.exists())
 
@@ -250,8 +250,8 @@ class OperacionesMuebleriaTest(TestCase):
         pedido.movimiento = Movimiento.objects.create(mueble=mueble, origen=Ubicacion.LOCAL, cantidad=1)
         pedido.save(update_fields=["movimiento"])
         self.assertEqual(self.client.post(agregar, datos).status_code, 302)
-        self.assertContains(self.client.post(agregar, {**datos, "monto": 25001}), "supera el saldo")
-        self.assertEqual(self.client.post(agregar, {**datos, "monto": 25000}).status_code, 302)
+        self.assertContains(self.client.post(agregar, {**datos, "monto": 25001, "medio_pago": "transferencia"}), "supera el saldo")
+        self.assertEqual(self.client.post(agregar, {**datos, "monto": 25000, "medio_pago": "transferencia"}).status_code, 302)
         self.assertEqual(pedido.abonos.count(), 2)
         detalle = reverse("admin:inventario_pedido_change", args=[pedido.pk])
         self.assertContains(self.client.get(detalle), "Saldo (CLP)")
@@ -290,6 +290,7 @@ class PresentacionMuebleriaTest(TestCase):
         with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
             respuesta = self.client.post(reverse("admin:inventario_mueble_add"), {
                 "sku": "FOTO-01", "nombre": "Mesa con foto", "publicado": "on", "foto": foto,
+                "minimo_taller": 2, "minimo_local": 2,
             })
             self.assertEqual(respuesta.status_code, 302)
             mueble = Mueble.objects.get(sku="FOTO-01")
@@ -365,7 +366,7 @@ class PresentacionMuebleriaTest(TestCase):
         entrega_url = reverse("admin:inventario_despacho_add")
         self.assertContains(self.client.get(detalle), f"{entrega_url}?pedido={pedido.pk}")
         self.assertEqual(self.client.post(abono_url, {
-            "pedido": pedido.pk, "monto": 15000, "referencia": "Abono piloto",
+            "pedido": pedido.pk, "monto": 15000, "medio_pago": "transferencia", "referencia": "Abono piloto",
         }).status_code, 302)
         self.assertEqual(self.client.post(entrega_url, {
             "pedido": pedido.pk, "modalidad": Despacho.Modalidad.RETIRO, "estado": Despacho.Estado.ENTREGADO,
@@ -552,7 +553,7 @@ class PresentacionMuebleriaTest(TestCase):
         inicio = reverse("admin:index")
 
         self.assertContains(self.client.get(ingreso), "Iniciar sesión")
-        self.assertRedirects(self.client.get(ventas), f"{ingreso}?next={ventas}")
+        self.assertRedirects(self.client.get(ventas), f"{reverse('inicio')}?next={ventas}")
         self.assertEqual(self.client.post(ingreso, {"username": administrador.username, "password": "incorrecta"}).status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
         self.assertEqual(self.client.post(ingreso, {"username": cliente.username, "password": clave}).status_code, 200)
@@ -565,7 +566,7 @@ class PresentacionMuebleriaTest(TestCase):
             self.assertRedirects(respuesta, destino)
             self.assertEqual(self.client.get(bloqueado).status_code, 403)
             self.assertEqual(self.client.get(reverse("salir")).status_code, 405)
-            self.assertRedirects(self.client.post(reverse("salir")), ingreso)
+            self.assertRedirects(self.client.post(reverse("salir")), reverse("inicio"))
 
 
     def test_venta_muestra_precio_y_stock_local_libre_y_el_retiro_descarta_la_direccion(self):
@@ -613,7 +614,7 @@ class PresentacionMuebleriaTest(TestCase):
             self.assertContains(pagina, "Local de ventas")
         ficha = self.client.get(reverse("ficha_operativa", args=[mueble.pk]))
         self.assertContains(ficha, "Distribución de existencias")
-        self.assertContains(ficha, '<tr><th scope="row">Local de ventas</th><td>3</td><td>1</td><td>2</td></tr>', html=True)
+        self.assertContains(ficha, '<tr><th scope="row">Local de ventas</th><td>3</td><td>1</td><td>2</td><td>2</td></tr>', html=True)
         self.assertContains(self.client.get(reverse("punto_venta")), mueble.nombre)
 
     def test_paneles_nuevos_respetan_roles_y_reportan_ventas_confirmadas(self):
@@ -645,3 +646,78 @@ class PresentacionMuebleriaTest(TestCase):
         self.assertContains(self.client.get(reverse("fabricacion_tablero")), "Repisa de muestra")
         for ruta in ("agenda_operativa", "clientes_operativo", "proyectos_operativo", "reportes_operativo", "auditoria_operativa", "punto_venta"):
             self.assertEqual(self.client.get(reverse(ruta)).status_code, 403)
+
+    def test_minimos_sugieren_traslado_solo_del_excedente_y_reposicion_del_resto(self):
+        from django.contrib import admin
+        from django.test import RequestFactory
+
+        from .operacion import alertas_stock
+
+        usuario = get_user_model().objects.create_superuser(username="minimos-locales")
+        self.client.force_login(usuario)
+        mueble = Mueble.objects.create(
+            sku="MIN-01", nombre="Mueble a reponer", minimo_taller=3, minimo_local=5,
+        )
+        Movimiento.objects.create(mueble=mueble, destino=Ubicacion.TALLER, cantidad=7)
+        Movimiento.objects.create(mueble=mueble, destino=Ubicacion.LOCAL, cantidad=1)
+        for _ in range(2):
+            Reserva.objects.create(
+                mueble=mueble, nombre="Ana", correo="ana@example.com", ubicacion=Ubicacion.TALLER,
+            )
+        admin_mueble = admin.site.get_model_admin(Mueble)
+        solicitud = RequestFactory().get("/")
+        solicitud.user = usuario
+        consulta = admin_mueble.get_queryset(solicitud)
+        alerta, = alertas_stock(consulta)
+        self.assertEqual((alerta["trasladar"], alerta["reponer"]), (2, 2))
+        pagina = self.client.get(reverse("reposicion_operativa"))
+        self.assertContains(pagina, "Trasladar 2 al local")
+        self.assertContains(pagina, "Fabricar o reponer 2")
+        self.assertContains(self.client.get(reverse("admin:index")), "1 mueble bajo el mínimo")
+
+        mueble.minimo_local = 0
+        mueble.save(update_fields=["minimo_local"])
+        self.assertEqual(alertas_stock(consulta), [])
+        self.assertEqual(mueble.stock_en(Ubicacion.LOCAL), 1)
+        self.assertEqual(mueble.stock_en(Ubicacion.TALLER), 7)
+
+    def test_la_portada_es_el_acceso_y_el_catalogo_sigue_siendo_publico(self):
+        mueble = Mueble.objects.create(sku="PORTADA-01", nombre="Mesa en catálogo")
+        inicio = self.client.get("/")
+        self.assertContains(inicio, "Iniciar sesión")
+        self.assertNotContains(inicio, mueble.nombre)
+        self.assertContains(self.client.get(reverse("catalogo")), mueble.nombre)
+
+        usuario = get_user_model().objects.create_superuser(
+            username="admin-portada", password="Acceso-Portada-40",
+        )
+        self.assertRedirects(
+            self.client.post("/", {"username": usuario.username, "password": "Acceso-Portada-40"}),
+            reverse("admin:index"),
+        )
+        self.assertRedirects(self.client.get("/"), reverse("admin:index"))
+
+    def test_acceso_y_cierre_admin_usan_el_formulario_central_y_rutas_relativas(self):
+        from django.contrib.auth.models import Group
+
+        from .roles import GRUPO_VENDEDORES
+
+        vendedor = get_user_model().objects.create_user(
+            username="vendedor-acceso-admin", password="Clave-de-prueba-01", is_staff=True,
+        )
+        vendedor.groups.add(Group.objects.create(name=GRUPO_VENDEDORES))
+        inicio = reverse("inicio")
+        acceso = reverse("admin:login")
+        self.assertRedirects(self.client.get(acceso, {"next": "/admin/"}), inicio)
+        respuesta = self.client.post(acceso, {
+            "username": vendedor.username, "password": "Clave-de-prueba-01",
+            "next": "http://127.0.0.1:8000/admin/",
+        })
+        self.assertRedirects(respuesta, reverse("panel_ventas"))
+
+        salir_admin = reverse("admin:logout")
+        self.assertEqual(self.client.get(salir_admin).status_code, 405)
+        respuesta = self.client.post(salir_admin, {"next": "http://127.0.0.1:8001/admin/"})
+        self.assertRedirects(respuesta, inicio)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertRedirects(self.client.get(acceso), inicio)

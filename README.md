@@ -17,7 +17,7 @@ $python = ".\.venv\Scripts\python.exe"
 & $python manage.py runserver 127.0.0.1:8000
 ```
 
-Abre el [catálogo](http://127.0.0.1:8000/) o el [inicio de sesión interno](http://127.0.0.1:8000/ingresar/). La carga inicial incorpora 35 fichas como borradores, con fotos cuando están disponibles. Registra existencias reales y revisa los precios antes de publicarlas.
+Abre el [inicio de sesión](http://127.0.0.1:8000/) o el [catálogo público](http://127.0.0.1:8000/catalogo/). La carga inicial incorpora 35 fichas como borradores, con fotos cuando están disponibles. Registra existencias reales y revisa los precios antes de publicarlas.
 
 Para crear un usuario de ventas o del taller, entra a **Usuarios** desde administración, crea la cuenta, activa **Es staff** y asígnale el grupo **Vendedores** o **Trabajadores del taller**.
 
@@ -34,7 +34,7 @@ $python = ".\.venv\Scripts\python.exe"
 & $python manage.py runserver 127.0.0.1:8001 --settings=config.piloto
 ```
 
-El [piloto](http://127.0.0.1:8001/) publica cinco muebles de muestra con cantidades simuladas. Los usuarios y registros del piloto tienen su propia base. La carga de catálogo solo incorpora códigos nuevos.
+El [catálogo piloto](http://127.0.0.1:8001/catalogo/) publica cinco muebles de muestra con cantidades simuladas. Los usuarios y registros del piloto tienen su propia base. La carga de catálogo solo incorpora códigos nuevos.
 
 ## Pruebas
 
@@ -43,3 +43,47 @@ El [piloto](http://127.0.0.1:8001/) publica cinco muebles de muestra con cantida
 ```
 
 Las bases SQLite, la clave de Django y los archivos subidos desde el panel se guardan en el equipo. El sistema genera una clave local al iniciar o lee la variable de entorno `DJANGO_SECRET_KEY`. Esta configuración está preparada para desarrollo local.
+
+
+## Respaldar y verificar una recuperación
+
+El respaldo guarda una copia consistente de la base SQLite elegida y las fotos asociadas a sus fichas. Por defecto los archivos quedan en la carpeta local `respaldos`.
+
+```powershell
+$python = ".\.venv\Scripts\python.exe"
+& $python manage.py respaldar
+& $python manage.py respaldar --settings=config.piloto
+```
+
+Cada archivo indica si corresponde a la base principal o al piloto. Para verificar y recuperar uno, usa el nombre que imprimió el comando anterior y una carpeta nueva.
+
+```powershell
+$ultimo = Get-ChildItem .\respaldos\db-*.zip | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+& $python manage.py recuperar_respaldo $ultimo.FullName --destino .\respaldos\recuperacion
+```
+
+La recuperación valida la integridad de la base, los archivos y sus referencias. Entrega `base.sqlite3` y la carpeta `media` para su revisión por separado del sistema en uso. Los respaldos contienen los datos de la mueblería y se guardan fuera del control de versiones.
+
+## Mínimos de existencias
+
+En administración, abre un mueble y configura sus mínimos de taller y local. El valor inicial es 2 por ubicación y 0 desactiva la alerta correspondiente. El panel de reposición usa el stock disponible, sugiere traslados desde el excedente del taller y muestra cuántas unidades siguen faltando. Las sugerencias no crean movimientos.
+
+
+## Operaciones del día a día
+
+- En **Punto de venta → Vender varios muebles**, selecciona productos y cantidades. El sistema muestra precio, stock disponible y total antes de confirmar.
+- En **Inventario → Ver conteos de inventario**, registra lo contado y aplica el ajuste desde la lista. Si hubo movimientos desde el registro, toma un nuevo conteo.
+- En **Inventario → Cargar planilla de inventario**, descarga la plantilla CSV, revisa las filas y confirma. Las fichas nuevas quedan ocultas y las cantidades con historial se corrigen mediante conteos.
+- En **Entregas y cobros**, consulta los despachos y retiros de hoy, los atrasados o por reprogramar y las ventas con saldo pendiente.
+
+
+## Anulaciones y devoluciones
+
+Desde la ficha de un pedido, administración puede seleccionar **Registrar ajuste**. Para anular un pedido que aún no salía a entrega, usa **Anulación**. Para muebles que regresaron, usa **Devolución** e indica qué unidades volvieron. El stock se reintegra a la ubicación de la salida original.
+
+Si queda saldo a favor del cliente, usa **Reembolso registrado** una vez que hayas entregado ese dinero. El sistema conserva los abonos, los ajustes, los movimientos y el responsable de cada operación.
+
+
+## Cierre diario
+
+En **Cierre diario**, administración puede escoger una fecha y revisar cobros, reembolsos e ingreso neto en efectivo, transferencia y tarjeta. El saldo por cobrar y el saldo a favor de clientes corresponden al final de la fecha seleccionada en la hora local de Chile. Los movimientos anteriores a este cambio aparecen como **Sin medio registrado**.

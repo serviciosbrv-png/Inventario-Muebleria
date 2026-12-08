@@ -11,3 +11,4 @@ __pycache__/
 /.django-secret-key
 accesos-piloto.txt
 *.log
+/respaldos/

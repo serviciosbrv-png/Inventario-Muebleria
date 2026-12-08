@@ -1,17 +1,24 @@
 from datetime import timedelta
+from secrets import token_urlsafe
 
-from django.contrib import admin
+from django import forms
+from django.contrib import admin, messages
 from django.contrib.admin.models import LogEntry
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Exists, F, OuterRef, Q, Sum
 from django.db.models.functions import Lower, TruncDate
-from django.shortcuts import get_object_or_404, render
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Despacho, Mueble, Movimiento, OrdenFabricacion, Pedido, Reserva, SolicitudMedida, Ubicacion, Visita
+from .ajustes_venta import con_saldos, lineas_ajustables, registrar_ajuste
+from .caja import cierre_diario
+from .importacion import COLUMNAS, aplicar_importacion, leer_planilla, preparar_importacion
+from .models import AjusteVenta, Despacho, MedioPago, Mueble, Movimiento, OrdenFabricacion, Pedido, Reserva, SolicitudMedida, Ubicacion, Visita
 from .roles import es_trabajador
+from .ventas import VentaLocalSelect, confirmar_venta_local, muebles_para_venta
 
 
 def consulta(request, modelo):
@@ -44,9 +51,40 @@ def existencias(muebles, trabajador=False):
                 "nombre": nombre, "fisico": fisico,
                 "reservadas": None if ocultar_reservas else reservadas,
                 "disponibles": None if ocultar_reservas else fisico - reservadas,
+                "minimo": None if ocultar_reservas else getattr(mueble, f"minimo_{codigo}"),
             })
         retorno.append((mueble, stock))
     return retorno
+
+
+def alertas_stock(muebles):
+    considerados = muebles.filter(
+        Q(publicado=True) | Exists(Movimiento.objects.filter(mueble_id=OuterRef("pk"))),
+        Q(minimo_taller__gt=0) | Q(minimo_local__gt=0),
+    )
+    alertas = []
+    for mueble, (taller, local) in existencias(considerados):
+        falta_taller = max(0, taller["minimo"] - taller["disponibles"]) if taller["minimo"] else 0
+        falta_local = max(0, local["minimo"] - local["disponibles"]) if local["minimo"] else 0
+        if not falta_taller and not falta_local:
+            continue
+        excedente_taller = max(0, taller["disponibles"] - taller["minimo"])
+        trasladar = min(falta_local, excedente_taller)
+        alertas.append({
+            "mueble": mueble, "taller": taller, "local": local, "trasladar": trasladar,
+            "reponer": falta_taller + falta_local - trasladar,
+        })
+    return sorted(alertas, key=lambda alerta: (-alerta["reponer"], -alerta["trasladar"], alerta["mueble"].nombre))
+
+
+def reposicion(request):
+    if es_trabajador(request):
+        raise PermissionDenied
+    alertas = alertas_stock(consulta(request, Mueble))
+    return pantalla(
+        request, "reposicion", "Reposición de stock",
+        pagina=Paginator(alertas, 25).get_page(request.GET.get("page")),
+    )
 
 
 def inventario(request):
@@ -84,10 +122,10 @@ def ficha(request, pk):
 def ventas_periodo(pedidos, dias):
     hoy = timezone.localdate()
     inicio = hoy - timedelta(days=dias - 1)
-    agrupado = pedidos.filter(
-        movimiento__fecha__date__range=(inicio, hoy),
+    agrupado = con_saldos(pedidos).filter(
+        movimiento__fecha__date__range=(inicio, hoy), anulado__isnull=True, descontado__lt=F("precio"),
     ).order_by().annotate(dia=TruncDate("movimiento__fecha")).values("dia").annotate(
-        total=Sum("precio"), cantidad=Count("pk"),
+        total=Sum(F("precio") - F("descontado")), cantidad=Count("pk"),
     )
     por_dia = {fila["dia"]: fila for fila in agrupado}
     maximo = max((fila["total"] for fila in por_dia.values()), default=0)
@@ -169,3 +207,208 @@ def auditoria(request):
         raise PermissionDenied
     entradas = LogEntry.objects.select_related("user").order_by("-action_time", "-pk")[:100]
     return pantalla(request, "auditoria", "Auditoría", entradas=entradas)
+
+
+class ClienteVentaForm(forms.Form):
+    nombre = forms.CharField(label="Nombre del cliente", max_length=120)
+    correo = forms.EmailField(label="Correo electrónico")
+
+
+class LineaVentaForm(forms.Form):
+    mueble = forms.ModelChoiceField(queryset=Mueble.objects.none(), widget=VentaLocalSelect)
+    cantidad = forms.IntegerField(min_value=1, max_value=999)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["mueble"].queryset = muebles_para_venta(Mueble.objects.filter(precio__isnull=False))
+
+
+LineasVenta = forms.formset_factory(
+    LineaVentaForm, extra=1, can_delete=True, min_num=1, validate_min=True,
+    max_num=20, validate_max=True, absolute_max=20,
+)
+
+
+def venta_multiple(request):
+    modulo = admin.site.get_model_admin(Pedido)
+    if not modulo.has_add_permission(request):
+        raise PermissionDenied
+    datos = request.POST if request.method == "POST" else None
+    cliente = ClienteVentaForm(datos)
+    lineas = LineasVenta(datos, prefix="lineas")
+    if request.method == "POST" and cliente.is_valid() and lineas.is_valid():
+        articulos = [
+            (fila.cleaned_data["mueble"].pk, fila.cleaned_data["cantidad"])
+            for fila in lineas
+            if fila.cleaned_data and not fila.cleaned_data.get("DELETE")
+        ]
+        try:
+            pedido = confirmar_venta_local(**cliente.cleaned_data, articulos=articulos)
+        except ValidationError as error:
+            cliente.add_error(None, error)
+        else:
+            modulo.log_addition(request, pedido, "Venta de varios muebles registrada en el local.")
+            messages.success(request, f"Venta {pedido.pk} registrada en el local.")
+            return redirect("admin:inventario_pedido_change", pedido.pk)
+    return pantalla(request, "venta_multiple", "Venta de varios muebles", cliente=cliente, lineas=lineas)
+
+
+def seguimiento(request):
+    pedidos = consulta(request, Pedido)
+    pendientes = pedidos.filter(movimiento__isnull=False, anulado__isnull=True).annotate(
+        por_cobrar=F("precio") - F("descontado") - F("pagado") + F("reembolsado"),
+    ).filter(por_cobrar__gt=0).order_by("-movimiento__fecha", "-pk")[:30]
+    hoy = timezone.localdate()
+    dias = ()
+    reprogramar = ()
+    if admin.site.get_model_admin(Despacho).has_view_permission(request):
+        entregas = consulta(request, Despacho)
+        activas = entregas.filter(estado__in=(Despacho.Estado.PROGRAMADO, Despacho.Estado.EN_RUTA))
+        dias = activas.filter(programado_para__date=hoy).order_by("programado_para", "pk")[:30]
+        reprogramar = entregas.filter(
+            Q(estado=Despacho.Estado.REPROGRAMAR)
+            | Q(estado=Despacho.Estado.PROGRAMADO, programado_para__date__lt=hoy)
+        ).order_by("programado_para", "pk")[:30]
+    return pantalla(
+        request, "seguimiento", "Seguimiento de entregas y cobros", hoy=hoy,
+        entregas=dias, reprogramar=reprogramar, pendientes=pendientes,
+    )
+
+
+def plantilla_inventario(request):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    contenido = ",".join(COLUMNAS) + "\n"
+    return HttpResponse(contenido, content_type="text/csv; charset=utf-8", headers={
+        "Content-Disposition": 'attachment; filename="plantilla-inventario.csv"',
+    })
+
+
+class PlanillaInventarioForm(forms.Form):
+    archivo = forms.FileField(label="Planilla CSV", widget=forms.ClearableFileInput(attrs={"accept": ".csv,text/csv"}))
+
+
+def importar_inventario(request):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    formulario = PlanillaInventarioForm()
+    revision = None
+    token = None
+    errores_confirmacion = []
+    if request.method == "POST":
+        if request.POST.get("accion") == "confirmar":
+            pendiente = request.session.pop("importacion_inventario", None)
+            if not pendiente or pendiente["token"] != request.POST.get("token"):
+                errores_confirmacion = ["La revisión ya no está disponible. Vuelve a cargar la planilla."]
+            else:
+                try:
+                    lote = aplicar_importacion(pendiente["filas"], pendiente["revision"])
+                except ValidationError as error:
+                    errores_confirmacion = error.messages
+                else:
+                    modulo = admin.site.get_model_admin(Mueble)
+                    catalogo = Mueble.objects.in_bulk([fila["sku"] for fila in lote if not fila["referencia"]], field_name="sku")
+                    existentes = Mueble.objects.in_bulk([fila["referencia"][0] for fila in lote if fila["referencia"]])
+                    for fila in lote:
+                        if fila["referencia"]:
+                            modulo.log_change(request, existentes[fila["referencia"][0]], "Ficha actualizada mediante planilla.")
+                        else:
+                            modulo.log_addition(request, catalogo[fila["sku"]], "Ficha creada mediante planilla.")
+                    messages.success(request, f"Planilla aplicada a {len(lote)} fichas.")
+                    return redirect("inventario_operativo")
+        else:
+            request.session.pop("importacion_inventario", None)
+            formulario = PlanillaInventarioForm(request.POST, request.FILES)
+            if formulario.is_valid():
+                try:
+                    filas = leer_planilla(formulario.cleaned_data["archivo"])
+                    revision = preparar_importacion(filas)
+                except ValidationError as error:
+                    formulario.add_error("archivo", error)
+                else:
+                    token = token_urlsafe(20)
+                    request.session["importacion_inventario"] = {"token": token, "filas": filas, "revision": revision}
+    return pantalla(
+        request, "importar_inventario", "Carga inicial de inventario",
+        formulario=formulario, revision=revision, token=token, errores_confirmacion=errores_confirmacion,
+    )
+
+
+class AjusteVentaForm(forms.Form):
+    tipo = forms.ChoiceField(label="Operación", choices=AjusteVenta.Tipo.choices)
+    motivo = forms.CharField(max_length=200)
+    reembolso = forms.IntegerField(
+        label="Monto reembolsado (CLP)", min_value=0, max_value=2_147_483_647, required=False,
+        help_text="Registra aquí un monto que ya entregaste al cliente.",
+    )
+
+    medio_reembolso = forms.ChoiceField(
+        label="Medio del reembolso", required=False, choices=[("", "Seleccionar"), *MedioPago.registrables()],
+    )
+
+    def __init__(self, *args, lineas, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.nombres_lineas = {}
+        for linea in lineas:
+            if linea.pendiente:
+                nombre = f"unidades_{linea.salida.pk}"
+                self.nombres_lineas[nombre] = linea.salida.pk
+                self.fields[nombre] = forms.IntegerField(
+                    label=f"{linea.salida.mueble.nombre} · {linea.salida.get_origen_display()}",
+                    min_value=0, max_value=linea.pendiente, required=False,
+                    help_text=f"Unidades por devolver: {linea.pendiente}",
+                )
+
+
+def ajustar_venta(request, pk):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    pedido = get_object_or_404(consulta(request, Pedido), pk=pk)
+    formulario = AjusteVentaForm(
+        request.POST if request.method == "POST" else None, lineas=lineas_ajustables(pedido),
+    )
+    if request.method == "POST" and formulario.is_valid():
+        datos = formulario.cleaned_data
+        cantidades = [
+            (salida, datos[nombre])
+            for nombre, salida in formulario.nombres_lineas.items() if datos[nombre]
+        ]
+        if cantidades and datos["tipo"] != AjusteVenta.Tipo.DEVOLUCION:
+            formulario.add_error("tipo", "Para indicar unidades concretas, selecciona Devolución.")
+        else:
+            try:
+                ajuste = registrar_ajuste(
+                    pedido.pk, datos["tipo"], datos["motivo"], request.user,
+                    cantidades=cantidades, reembolso=datos["reembolso"] or 0, medio_reembolso=datos["medio_reembolso"],
+                )
+            except ValidationError as error:
+                formulario.add_error(None, error)
+            else:
+                modulo = admin.site.get_model_admin(Pedido)
+                modulo.log_change(request, pedido, f"{ajuste.get_tipo_display()} registrada.")
+                messages.success(request, f"{ajuste.get_tipo_display()} registrada en el pedido {pedido.pk}.")
+                return redirect("admin:inventario_pedido_change", pedido.pk)
+    return pantalla(request, "ajustar_venta", f"Ajustar pedido {pedido.pk}", pedido=pedido, formulario=formulario)
+
+
+class FechaCajaForm(forms.Form):
+    fecha = forms.DateField(
+        label="Fecha del cierre", input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+
+    def clean_fecha(self):
+        fecha = self.cleaned_data["fecha"]
+        if fecha > timezone.localdate():
+            raise ValidationError("La fecha debe ser hoy o anterior.")
+        return fecha
+
+
+def caja_diaria(request):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    hoy = timezone.localdate()
+    formulario = FechaCajaForm(request.GET if "fecha" in request.GET else {"fecha": hoy.isoformat()})
+    fecha = formulario.cleaned_data["fecha"] if formulario.is_valid() else None
+    caja = cierre_diario(fecha) if fecha else None
+    return pantalla(request, "caja_diaria", "Cierre diario", formulario=formulario, caja=caja, fecha=fecha)

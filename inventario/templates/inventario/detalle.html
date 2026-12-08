@@ -1,0 +1,25 @@
+{% extends "inventario/base.html" %}
+{% block titulo %}{{ mueble.nombre }}{% endblock %}
+{% block contenido %}
+<a class="volver" href="{% url 'catalogo' %}">Volver al catálogo</a>
+<article class="detalle{% if mueble.foto %} con-foto{% endif %}">
+  {% if mueble.foto %}<img class="foto-detalle" src="{{ mueble.foto.url }}" alt="{{ mueble.nombre }}">{% endif %}
+  <div class="detalle-info">
+    <div class="producto-meta">
+      {% if mueble.categoria %}<span>{{ mueble.get_categoria_display }}</span>{% endif %}
+      {% include "inventario/disponibilidad.html" %}
+    </div>
+    <h1>{{ mueble.nombre }}</h1>
+    {% if mueble.descripcion %}{{ mueble.descripcion|linebreaks }}{% endif %}
+    <dl class="especificaciones">
+      <div><dt>Código</dt><dd>{{ mueble.sku }}</dd></div>
+      {% if mueble.material %}<div><dt>Material</dt><dd>{{ mueble.material }}</dd></div>{% endif %}
+      {% if mueble.medidas %}<div><dt>Medidas</dt><dd>{{ mueble.medidas }}</dd></div>{% endif %}
+    </dl>
+    <div class="producto-acciones">
+      {% include "inventario/precio.html" %}
+      {% include "inventario/accion_mueble.html" %}
+    </div>
+  </div>
+</article>
+{% endblock %}

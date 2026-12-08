@@ -1,0 +1,12 @@
+{% extends "inventario/base.html" %}
+{% block titulo %}Solicitar una visita{% endblock %}
+{% block contenido %}
+<a href="{% url 'catalogo' %}">Volver al catálogo</a>
+<h1>Solicitar una visita</h1>
+<p>Cuéntanos qué mueble o proyecto a medida quieres cotizar.</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="boton" type="submit">Enviar solicitud</button>
+</form>
+{% endblock %}

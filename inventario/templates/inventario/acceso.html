@@ -1,0 +1,25 @@
+{% extends "inventario/base.html" %}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block contenido %}
+<div class="acceso">
+  <div>
+    <h1>Iniciar sesión</h1>
+    <p>Ingresa con la cuenta que te asignó Muebles Bravo para abrir tu panel de trabajo.</p>
+  </div>
+  <form method="post" class="formulario-acceso">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div>
+      {{ form.username.label_tag }}
+      {{ form.username }}
+      {{ form.username.errors }}
+    </div>
+    <div>
+      {{ form.password.label_tag }}
+      {{ form.password }}
+      {{ form.password.errors }}
+    </div>
+    <button class="boton" type="submit">Ingresar</button>
+  </form>
+</div>
+{% endblock %}

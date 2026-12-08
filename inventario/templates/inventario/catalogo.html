@@ -1,0 +1,59 @@
+{% extends "inventario/base.html" %}
+{% block contenido %}
+<header class="portada">
+  <div>
+    <h1>Catálogo de muebles</h1>
+    <p>Encuentra un mueble para tu espacio o solicita una visita para cotizar un proyecto a medida.</p>
+    <a class="boton secundario" href="{% url 'solicitar_visita' %}">Solicitar una visita</a>
+  </div>
+</header>
+{% for mensaje in messages %}
+<p class="aviso" role="status">{{ mensaje }}</p>
+{% endfor %}
+<form class="filtros" method="get" role="search" aria-label="Buscar muebles">
+  <div>
+    <label for="buscar">Buscar muebles</label>
+    <input id="buscar" name="q" type="search" value="{{ busqueda }}" placeholder="Nombre o código" maxlength="120">
+  </div>
+  <div>
+    <label for="categoria">Categoría</label>
+    <select id="categoria" name="categoria">
+      <option value="">Todas las categorías</option>
+      {% for valor, nombre in categorias %}
+      <option value="{{ valor }}"{% if categoria == valor %} selected{% endif %}>{{ nombre }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="boton" type="submit">Buscar</button>
+  {% if busqueda or categoria %}<a href="{% url 'catalogo' %}">Limpiar filtros</a>{% endif %}
+</form>
+{% if productos %}
+<ul class="productos">
+  {% for mueble, disponible in productos %}
+  <li class="producto">
+    {% if mueble.foto %}
+    <a href="{% url 'detalle_mueble' mueble.pk %}" tabindex="-1" aria-hidden="true">
+      <img class="foto-tarjeta" src="{{ mueble.foto.url }}" alt="" loading="lazy">
+    </a>
+    {% endif %}
+    <div class="producto-info">
+      <div class="producto-meta">
+        {% if mueble.categoria %}<span>{{ mueble.get_categoria_display }}</span>{% endif %}
+        {% include "inventario/disponibilidad.html" %}
+      </div>
+      <h2><a href="{% url 'detalle_mueble' mueble.pk %}">{{ mueble.nombre }}</a></h2>
+      {% if mueble.descripcion %}<p>{{ mueble.descripcion|truncatechars:110 }}</p>{% endif %}
+      <div class="producto-acciones">
+        {% include "inventario/precio.html" %}
+        {% include "inventario/accion_mueble.html" %}
+      </div>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% elif busqueda or categoria %}
+<p class="vacio">No encontramos muebles con esos filtros.</p>
+{% else %}
+<p class="vacio">Todavía no hay muebles en el catálogo.</p>
+{% endif %}
+{% endblock %}

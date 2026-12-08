@@ -1,0 +1,41 @@
+{% load static %}
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Catálogo{% endblock %} | Muebles Bravo Colbún</title>
+  <script src="{% static 'inventario/apariencia.js' %}" defer></script>
+  <link rel="stylesheet" href="{% static 'inventario/catalogo.css' %}">
+</head>
+<body>
+  <a class="salto" href="#contenido">Ir al contenido</a>
+  <header class="cabecera">
+    <div class="contenedor cabecera-interior">
+      <a class="marca" href="{% url 'catalogo' %}" aria-label="Muebles Bravo Colbún, inicio del catálogo">
+        <img src="{% static 'inventario/muebles-bravo.jpg' %}" alt="" width="559" height="349">
+        <span>Colbún</span>
+      </a>
+      <nav aria-label="Principal">
+        <a href="{% url 'catalogo' %}">Catálogo</a>
+        <a href="{% url 'solicitar_visita' %}">Proyectos a medida</a>
+        <a href="{% url 'ingresar' %}">{% if user.is_staff %}Mi panel{% else %}Acceso interno{% endif %}</a>
+      </nav>
+    </div>
+  </header>
+  <main class="contenedor" id="contenido">
+    {% if modo_piloto %}<p class="aviso" role="status">Catálogo piloto · existencias simuladas</p>{% endif %}
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer class="contenedor pie">
+    <strong>Muebles Bravo · Colbún</strong>
+    <label class="apariencia" for="apariencia">Apariencia
+      <select id="apariencia"><option value="auto">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select>
+    </label>
+    <nav aria-label="Contacto">
+      <a href="tel:+56992512845">+56 9 9251 2845</a>
+      <a href="https://www.facebook.com/muebles.bravo.2025">Facebook</a>
+    </nav>
+  </footer>
+</body>
+</html>

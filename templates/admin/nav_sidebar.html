@@ -1,0 +1,7 @@
+{% load i18n %}
+<button class="sticky toggle-nav-sidebar" id="toggle-nav-sidebar" aria-label="{% translate 'Toggle navigation' %}"></button>
+<nav class="sticky" id="nav-sidebar" aria-label="Navegación de operaciones">
+  {% include "inventario/operacion/enlaces.html" %}
+  <input type="search" id="nav-filter" placeholder="Filtrar registros" aria-label="Filtrar módulos">
+  {% include 'admin/app_list.html' with app_list=available_apps show_changelinks=False %}
+</nav>

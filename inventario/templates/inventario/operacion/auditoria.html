@@ -1,0 +1,10 @@
+{% extends "inventario/operacion/base.html" %}
+{% block operacion %}
+<p>Actividad registrada por el panel de administración.</p>
+<div class="bravo-tabla"><table>
+  <thead><tr><th scope="col">Fecha</th><th scope="col">Usuario</th><th scope="col">Acción</th><th scope="col">Registro</th></tr></thead>
+  <tbody>{% for entrada in entradas %}
+    <tr><td>{{ entrada.action_time|date:"d/m/Y H:i" }}</td><td>{{ entrada.user.get_username }}</td><td>{{ entrada.get_action_flag_display }}</td><td>{{ entrada.object_repr }}</td></tr>
+  {% empty %}<tr><td colspan="4">Todavía no hay actividad registrada.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

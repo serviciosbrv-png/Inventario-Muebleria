@@ -1,0 +1,15 @@
+{% extends "inventario/operacion/base.html" %}
+{% block operacion %}
+<div class="bravo-acciones">
+  {% if perms.inventario.add_visita %}<a class="button" href="{% url 'admin:inventario_visita_add' %}">Registrar visita</a>{% endif %}
+  {% if perms.inventario.add_despacho %}<a class="button" href="{% url 'admin:inventario_despacho_add' %}">Agendar entrega</a>{% endif %}
+</div>
+<div class="bravo-cuadricula">
+  {% if perms.inventario.view_visita %}<section class="bravo-tarjeta"><h2>Visitas agendadas</h2><ul class="bravo-lista">
+    {% for visita in visitas %}<li><a href="{% url 'admin:inventario_visita_change' visita.pk %}">{{ visita.nombre }} · {{ visita.comuna }}</a><span>{{ visita.agendada_para|date:"d/m/Y H:i" }}</span></li>{% empty %}<li>Sin visitas agendadas.</li>{% endfor %}
+  </ul></section>{% endif %}
+  {% if perms.inventario.view_despacho %}<section class="bravo-tarjeta"><h2>Despachos, retiros e instalaciones</h2><ul class="bravo-lista">
+    {% for entrega in entregas %}<li><a href="{% url 'admin:inventario_despacho_change' entrega.pk %}">Pedido {{ entrega.pedido_id }} · {{ entrega.get_modalidad_display }}</a><span>{{ entrega.programado_para|date:"d/m/Y H:i" }}</span></li>{% empty %}<li>Sin entregas agendadas.</li>{% endfor %}
+  </ul></section>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "admin/change_form.html" %}
+{% load static humanize %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'inventario/pedido.css' %}">{% endblock %}
+{% block after_field_sets %}
+{{ block.super }}
+{% if ubicacion_venta or mostrar_entrega or registrar_entrega %}
+<div class="pedido-resumen">
+  {% if ubicacion_venta %}
+  <section class="pedido-seccion" aria-labelledby="venta-titulo">
+    <h2 id="venta-titulo">Venta confirmada</h2>
+    <dl>
+      <div><dt>Origen</dt><dd>{{ ubicacion_venta }}</dd></div>
+      <div><dt>Fecha de confirmación</dt><dd>{{ original.movimiento.fecha|date:"d/m/Y H:i" }}</dd></div>
+    </dl>
+  </section>
+  {% endif %}
+  {% if historial_abonos is not None or registrar_abono %}
+  <section class="pedido-seccion" aria-labelledby="abonos-titulo">
+    <h2 id="abonos-titulo">Historial de abonos</h2>
+    {% if historial_abonos is not None %}
+      <ul>
+      {% for abono in historial_abonos %}
+        <li>
+          <strong>${{ abono.monto|intcomma }}</strong>
+          <span>{{ abono.registrado|date:"d/m/Y H:i" }}{% if abono.referencia %} · {{ abono.referencia }}{% endif %}</span>
+        </li>
+      {% empty %}<li>Todavía no hay abonos registrados.</li>{% endfor %}
+      </ul>
+    {% endif %}
+    {% if registrar_abono %}
+      <a class="button" href="{% url 'admin:inventario_abono_add' %}?pedido={{ original.pk }}">Registrar abono</a>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% if mostrar_entrega or registrar_entrega %}
+  <section class="pedido-seccion" aria-labelledby="entrega-titulo">
+    <h2 id="entrega-titulo">Despacho o retiro</h2>
+    {% if not ubicacion_venta %}<p>La fecha queda sujeta a la confirmación de la venta.</p>{% endif %}
+    {% if mostrar_entrega %}
+      {% if entrega_pedido %}
+        <dl>
+          <div><dt>Modalidad</dt><dd>{{ entrega_pedido.get_modalidad_display }}</dd></div>
+          <div><dt>Estado</dt><dd>{{ entrega_pedido.get_estado_display }}</dd></div>
+          {% if entrega_pedido.programado_para %}<div><dt>Fecha y hora</dt><dd>{{ entrega_pedido.programado_para|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+          {% if entrega_pedido.direccion %}<div><dt>Dirección</dt><dd>{{ entrega_pedido.direccion }}, {{ entrega_pedido.comuna }}</dd></div>{% endif %}
+          {% if entrega_pedido.responsable %}<div><dt>Responsable</dt><dd>{{ entrega_pedido.responsable }}</dd></div>{% endif %}
+        </dl>
+        {% if ver_entrega %}
+          <a class="button" href="{% url 'admin:inventario_despacho_change' entrega_pedido.pk %}">Abrir entrega</a>
+        {% endif %}
+      {% else %}
+        <p>Todavía no hay una entrega registrada.</p>
+      {% endif %}
+    {% endif %}
+    {% if registrar_entrega %}
+      <a class="button" href="{% url 'admin:inventario_despacho_add' %}?pedido={{ original.pk }}">Registrar entrega</a>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

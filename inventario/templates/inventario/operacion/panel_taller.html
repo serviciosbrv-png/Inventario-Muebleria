@@ -1,0 +1,27 @@
+{% extends "inventario/panel_operativo.html" %}
+{% block titulo %}Panel de taller{% endblock %}
+{% block accesos %}
+<section class="modulo-operativo"><h2>Inventario</h2><ul><li><a href="{% url 'inventario_operativo' %}">Abrir inventario en tabla o catálogo</a></li></ul></section>
+<section class="modulo-operativo">
+  <h2>Muebles del taller</h2>
+  <ul>
+    <li><a href="{% url 'admin:inventario_mueble_changelist' %}?stock_en=taller">Stock del taller</a></li>
+    <li><a href="{% url 'admin:inventario_mueble_add' %}">Crear ficha de mueble</a></li>
+    <li><a href="{% url 'admin:inventario_movimiento_add' %}">Registrar movimiento en el taller</a></li>
+  </ul>
+</section>
+<section class="modulo-operativo">
+  <h2>Insumos y fabricación</h2>
+  <ul>
+    <li><a href="{% url 'admin:inventario_insumo_changelist' %}">Ver insumos</a></li>
+    <li><a href="{% url 'admin:inventario_movimientoinsumo_add' %}">Registrar movimiento de insumos</a></li>
+    <li><a href="{% url 'admin:inventario_ordenfabricacion_changelist' %}">Ver órdenes de fabricación</a></li>
+  </ul>
+</section>
+<section class="modulo-operativo">
+  <h2>Consulta del local</h2>
+  <ul>
+    <li><a href="{% url 'admin:inventario_mueble_changelist' %}?stock_en=local">Ver stock del local</a></li>
+  </ul>
+</section>
+{% endblock %}

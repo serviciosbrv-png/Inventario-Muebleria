@@ -1,0 +1,14 @@
+{% extends "inventario/operacion/base.html" %}
+{% block operacion %}
+<header class="bravo-rol">
+  <div>
+    {% block nombre_panel %}{% endblock %}
+    <p>Sesión de {{ user.get_username }}</p>
+  </div>
+  <form method="post" action="{% url 'salir' %}">
+    {% csrf_token %}
+    <button class="button" type="submit">Cerrar sesión</button>
+  </form>
+</header>
+<div class="accesos-operativos">{% block accesos %}{% endblock %}</div>
+{% endblock %}

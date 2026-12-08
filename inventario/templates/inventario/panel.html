@@ -1,0 +1,66 @@
+{% extends "admin/base_site.html" %}
+{% load static panel_inventario %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'inventario/panel.css' %}">{% endblock %}
+{% block bodyclass %}{{ block.super }} dashboard-operaciones{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+{% block content %}
+{% resumen_panel app_list as panel %}
+<div id="content-main" class="operaciones">
+  {% if panel.contadores %}
+  <section aria-label="Pendientes operativos">
+    <ul class="pendientes">
+      {% for tarjeta in panel.contadores %}
+      <li><a href="{{ tarjeta.url }}"><strong>{{ tarjeta.cantidad }}</strong><span>{{ tarjeta.titulo }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% include "inventario/operacion/indicadores.html" %}
+  <div class="modulos">
+    {% for ubicacion, accesos in panel.ubicaciones %}
+      {% if accesos %}
+      <section class="modulo">
+        <h2>{{ ubicacion }}</h2>
+        <ul>
+          {% for acceso in accesos %}<li><a href="{{ acceso.url }}">{{ acceso.titulo }}</a></li>{% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+    {% endfor %}
+    {% for titulo, modelos in panel.grupos %}
+      {% if modelos %}
+      <section class="modulo">
+        <h2>{{ titulo }}</h2>
+        <ul>
+          {% for modelo in modelos %}
+          <li>
+            {% if modelo.admin_url %}<a href="{{ modelo.admin_url }}">{{ modelo.name|capfirst }}</a>
+            {% else %}<span>{{ modelo.name|capfirst }}</span>{% endif %}
+            {% if modelo.add_url %}<a class="nuevo" href="{{ modelo.add_url }}" aria-label="Añadir en {{ modelo.name }}">Añadir</a>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+    {% endfor %}
+    {% for app in app_list %}
+      {% if app.app_label != "inventario" %}
+      <section class="modulo">
+        <h2>{{ app.name }}</h2>
+        <ul>
+          {% for modelo in app.models %}
+          <li>
+            {% if modelo.admin_url %}<a href="{{ modelo.admin_url }}">{{ modelo.name|capfirst }}</a>
+            {% else %}<span>{{ modelo.name|capfirst }}</span>{% endif %}
+            {% if modelo.add_url %}<a class="nuevo" href="{{ modelo.add_url }}" aria-label="Añadir en {{ modelo.name }}">Añadir</a>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+    {% empty %}
+    <p>Tu cuenta todavía no tiene módulos asignados.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

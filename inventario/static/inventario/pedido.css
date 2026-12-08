@@ -1,0 +1,9 @@
+.pedido-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin-block: 1.2rem; }
+.pedido-seccion { padding: 1rem 1.2rem; border: 1px solid var(--hairline-color); border-radius: .55rem; background: var(--body-bg); }
+.pedido-seccion h2 { margin: 0 0 .65rem; font-size: 1rem; color: var(--body-fg); }
+.pedido-seccion dl, .pedido-seccion ul { padding: 0; margin: 0 0 .7rem; }
+.pedido-seccion dl > div, .pedido-seccion li { list-style: none; padding: .45rem 0; border-top: 1px solid var(--hairline-color); }
+.pedido-seccion dt { font-size: .8rem; color: var(--body-quiet-color); }
+.pedido-seccion dd { margin: 0; }
+.pedido-seccion li span { display: block; }
+.pedido-seccion a.button { display: inline-block; }

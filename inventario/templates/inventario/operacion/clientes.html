@@ -1,0 +1,18 @@
+{% extends "inventario/operacion/base.html" %}
+{% block operacion %}
+{% if correo %}
+<section class="bravo-tarjeta">
+  <h2>{{ correo }}</h2>
+  <ul class="bravo-lista">{% for pedido in historial %}<li><a href="{% url 'admin:inventario_pedido_change' pedido.pk %}">{{ pedido.mueble.nombre }} · Pedido {{ pedido.pk }}</a><span>{{ pedido.estado }}</span></li>{% empty %}<li>Sin pedidos para este correo.</li>{% endfor %}</ul>
+</section>
+{% endif %}
+<div class="bravo-tabla"><table>
+  <thead><tr><th scope="col">Correo</th><th scope="col">Pedidos</th><th scope="col">Compras confirmadas</th></tr></thead>
+  <tbody>{% for cliente in pagina %}<tr><th scope="row"><a href="?correo={{ cliente.email|urlencode }}">{{ cliente.email }}</a></th><td>{{ cliente.pedidos }}</td><td>{{ cliente.compras }}</td></tr>{% empty %}<tr><td colspan="3">Todavía no hay clientes con pedidos.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if pagina.has_other_pages %}<nav class="bravo-vistas" aria-label="Páginas de clientes">
+  {% if pagina.has_previous %}<a href="?page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  {% if pagina.has_next %}<a href="?page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+</nav>{% endif %}
+{% endblock %}

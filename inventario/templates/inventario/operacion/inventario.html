@@ -1,0 +1,52 @@
+{% extends "inventario/operacion/base.html" %}
+{% load humanize %}
+{% block operacion %}
+<div class="bravo-acciones">
+  <form method="get" class="bravo-filtros" role="search">
+    <input type="hidden" name="vista" value="{{ vista }}">
+    <label>Buscar<input type="search" name="q" value="{{ busqueda }}" placeholder="Nombre o código" maxlength="120"></label>
+    <label>Ubicación<select name="ubicacion"><option value="">Todas</option>
+      {% for valor,nombre in ubicaciones %}<option value="{{ valor }}"{% if ubicacion == valor %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select></label>
+    <button type="submit">Aplicar filtros</button>
+  </form>
+  {% if perms.inventario.add_mueble and ubicacion != "local" %}<a class="button" href="{% url 'admin:inventario_mueble_add' %}">Añadir mueble</a>{% endif %}
+</div>
+<nav aria-label="Vista de inventario" class="bravo-vistas">
+  <a href="?vista=tabla&amp;ubicacion={{ ubicacion|urlencode }}&amp;q={{ busqueda|urlencode }}"{% if vista == "tabla" %} aria-current="page"{% endif %}>Tabla</a>
+  <a href="?vista=catalogo&amp;ubicacion={{ ubicacion|urlencode }}&amp;q={{ busqueda|urlencode }}"{% if vista == "catalogo" %} aria-current="page"{% endif %}>Catálogo</a>
+</nav>
+{% if filas %}
+{% if vista == "tabla" %}
+<div class="bravo-tabla"><table>
+  <thead><tr><th scope="col">Mueble</th><th scope="col">Categoría</th>{% if not trabajador %}<th scope="col">Precio (CLP)</th>{% endif %}<th scope="col">Taller</th><th scope="col">Local de ventas</th></tr></thead>
+  <tbody>{% for mueble,stock in filas %}<tr>
+    <th scope="row"><a href="{% url 'ficha_operativa' mueble.pk %}">{{ mueble.nombre }}</a><small>{{ mueble.sku }}</small></th>
+    <td>{{ mueble.get_categoria_display|default:"—" }}</td>
+    {% if not trabajador %}<td>{% if mueble.precio %}${{ mueble.precio|intcomma }}{% else %}—{% endif %}</td>{% endif %}
+    {% for posicion in stock %}<td>{{ posicion.fisico }} en stock{% if posicion.disponibles != None %}<small>{{ posicion.disponibles }} disponibles</small>{% endif %}</td>{% endfor %}
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}
+<div class="bravo-cuadricula">
+  {% for mueble,stock in filas %}
+  <article class="bravo-tarjeta">
+    {% if mueble.foto %}<img src="{{ mueble.foto.url }}" alt="{{ mueble.nombre }}" loading="lazy">{% endif %}
+    <h2><a href="{% url 'ficha_operativa' mueble.pk %}">{{ mueble.nombre }}</a></h2>
+    <p>{{ mueble.sku }}{% if mueble.categoria %} · {{ mueble.get_categoria_display }}{% endif %}</p>
+    {% for posicion in stock %}<p>{{ posicion.nombre }} <strong>{{ posicion.fisico }}</strong></p>{% endfor %}
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+{% else %}
+<p class="bravo-vacio">No hay muebles con esos filtros.</p>
+{% endif %}
+{% if pagina.has_other_pages %}
+<nav class="bravo-vistas" aria-label="Páginas de inventario">
+  {% if pagina.has_previous %}<a href="?{{ filtros }}&amp;page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  {% if pagina.has_next %}<a href="?{{ filtros }}&amp;page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

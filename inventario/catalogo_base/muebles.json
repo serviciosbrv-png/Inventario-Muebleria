@@ -1,0 +1,352 @@
+[
+  {
+    "sku": "BR-AER-150",
+    "nombre": "Mueble aéreo de cocina de 150 cm",
+    "categoria": "cocina",
+    "precio": 100000,
+    "descripcion": "Mueble aéreo con puertas y repisas interiores. Se muestra claro y en tono madera.",
+    "material": "",
+    "medidas": "150 × 60 × 32 cm",
+    "foto": ""
+  },
+  {
+    "sku": "BR-BAS-100",
+    "nombre": "Base de cocina con cajonera de 100 cm",
+    "categoria": "cocina",
+    "precio": 125000,
+    "descripcion": "Base con puerta y tres cajones. Se muestran dos acabados de cubierta.",
+    "material": "",
+    "medidas": "100 × 84 × 50 cm",
+    "foto": ""
+  },
+  {
+    "sku": "BR-BAS-150",
+    "nombre": "Base de cocina con cajonera de 150 cm",
+    "categoria": "cocina",
+    "precio": 180000,
+    "descripcion": "Base con cubierta, puertas y tres cajones. Se muestra clara y en tono madera.",
+    "material": "",
+    "medidas": "150 × 84 × 50 cm",
+    "foto": "br-bas-150.jpg"
+  },
+  {
+    "sku": "BR-CAJ-050",
+    "nombre": "Cajonera de cocina de tres cajones",
+    "categoria": "cocina",
+    "precio": 55000,
+    "descripcion": "Módulo individual de cocina con tres cajones. Se conserva el orden de las medidas de la historia.",
+    "material": "",
+    "medidas": "50 × 50 × 84 cm",
+    "foto": "br-caj-050.jpg"
+  },
+  {
+    "sku": "BR-CLO-100",
+    "nombre": "Clóset de 100 cm",
+    "categoria": "dormitorio",
+    "precio": 145000,
+    "descripcion": "Clóset con barra para colgar, repisas y cajones inferiores. Se muestra en blanco y tono madera rojizo.",
+    "material": "",
+    "medidas": "100 × 183 × 47 cm",
+    "foto": "br-clo-100.jpg"
+  },
+  {
+    "sku": "BR-CLO-125",
+    "nombre": "Clóset de 125 cm",
+    "categoria": "dormitorio",
+    "precio": 180000,
+    "descripcion": "Clóset con sección para colgar, repisas y cajones. Se muestran versiones tipo madera y gris.",
+    "material": "",
+    "medidas": "125 × 183 × 47 cm",
+    "foto": "br-clo-125.jpg"
+  },
+  {
+    "sku": "BR-CLO-150",
+    "nombre": "Clóset de 150 cm",
+    "categoria": "dormitorio",
+    "precio": 220000,
+    "descripcion": "Clóset de acabado oscuro con secciones laterales, repisas centrales y cajones.",
+    "material": "",
+    "medidas": "150 × 183 × 47 cm",
+    "foto": ""
+  },
+  {
+    "sku": "BR-COC-150",
+    "nombre": "Conjunto de cocina de 150 cm",
+    "categoria": "cocina",
+    "precio": 280000,
+    "descripcion": "Conjunto con mueble aéreo, base con puertas y cajonera. Se muestran acabados claros y tipo madera. El aéreo y la base también aparecen por separado.",
+    "material": "",
+    "medidas": "Aéreo: 150 × 60 × 32 cm. Base: 150 × 84 × 50 cm.",
+    "foto": ""
+  },
+  {
+    "sku": "BR-COC-GAL141",
+    "nombre": "Base de cocina con encimera de cuatro platos",
+    "categoria": "cocina",
+    "precio": 645000,
+    "descripcion": "Base con frentes grises, encimera de cuatro platos y cierre suave.",
+    "material": "Cubierta de cuarzo blanco Galaxy",
+    "medidas": "141 × 90 × 53 cm",
+    "foto": ""
+  },
+  {
+    "sku": "BR-COC-GAL200",
+    "nombre": "Base de cocina con lavaplatos de 200 cm",
+    "categoria": "cocina",
+    "precio": 840000,
+    "descripcion": "Base con cajones y lavaplatos empotrado.",
+    "material": "Cubierta de cuarzo blanco Galaxy",
+    "medidas": "200 × 90 × 60 cm",
+    "foto": ""
+  },
+  {
+    "sku": "BR-COC-MARA",
+    "nombre": "Conjunto de cocina con cubierta de granito Mara",
+    "categoria": "cocina",
+    "precio": 550000,
+    "descripcion": "Incluye aéreo, base con lavaplatos empotrado y llave, y cierre suave. Componentes anunciados por separado: aéreo $90.000 y base $470.000.",
+    "material": "Cubierta de granito Mara",
+    "medidas": "Aéreo: 127 × 60 × 32 cm. Base: 129 × 90 × 50 cm.",
+    "foto": ""
+  },
+  {
+    "sku": "BR-COC-SKY210",
+    "nombre": "Base de cocina con lavaplatos y encimera de 210 cm",
+    "categoria": "cocina",
+    "precio": 950000,
+    "descripcion": "Base con cajones, lavaplatos y encimera empotrados.",
+    "material": "Cubierta de cuarzo blanco Sky",
+    "medidas": "210 × 90 × 60 cm",
+    "foto": ""
+  },
+  {
+    "sku": "BR-COM-073",
+    "nombre": "Cómoda de cuatro cajones de 73 cm",
+    "categoria": "dormitorio",
+    "precio": 75000,
+    "descripcion": "Cómoda vertical de cuatro cajones. Se muestran distintos tonos tipo madera.",
+    "material": "",
+    "medidas": "73 × 102 × 45 cm",
+    "foto": "br-com-073.jpg"
+  },
+  {
+    "sku": "BR-COM-130",
+    "nombre": "Cómoda oscura de 130 cm",
+    "categoria": "dormitorio",
+    "precio": 195000,
+    "descripcion": "Cómoda de acabado oscuro con cajones y borde elevado en la cubierta.",
+    "material": "",
+    "medidas": "130 × 110 × 45 cm",
+    "foto": ""
+  },
+  {
+    "sku": "BR-COM-144",
+    "nombre": "Cómoda bicolor de 144 cm",
+    "categoria": "dormitorio",
+    "precio": 165000,
+    "descripcion": "Cómoda con cajones de frente claro y estructura en tono madera.",
+    "material": "",
+    "medidas": "144 × 93 × 42 cm",
+    "foto": ""
+  },
+  {
+    "sku": "BR-DES-040",
+    "nombre": "Despensa de una puerta de 40 cm",
+    "categoria": "cocina",
+    "precio": 65000,
+    "descripcion": "Despensa alta con repisas interiores. Se muestran dos acabados tipo madera.",
+    "material": "",
+    "medidas": "40 × 180 × 42 cm",
+    "foto": "br-des-040.jpg"
+  },
+  {
+    "sku": "BR-DES-060",
+    "nombre": "Despensa de dos puertas de 60 cm",
+    "categoria": "cocina",
+    "precio": 85000,
+    "descripcion": "Despensa alta con repisas. Se muestran frentes claros, grises y en distintos tonos tipo madera.",
+    "material": "",
+    "medidas": "60 × 180 × 45 cm",
+    "foto": "br-des-060.jpg"
+  },
+  {
+    "sku": "BR-FRU-032",
+    "nombre": "Frutero alto con cestas",
+    "categoria": "cocina",
+    "precio": 35000,
+    "descripcion": "Módulo para frutas con cestas extraíbles y distintos acabados de cubierta.",
+    "material": "",
+    "medidas": "32 × 45 × 84 cm",
+    "foto": "br-fru-032.jpg"
+  },
+  {
+    "sku": "BR-GAS-050",
+    "nombre": "Mueble para gas de una puerta",
+    "categoria": "cocina",
+    "precio": 55000,
+    "descripcion": "Módulo de una puerta con distintas terminaciones de cubierta. Se conserva el orden de las medidas de la historia.",
+    "material": "",
+    "medidas": "50 × 50 × 84 cm",
+    "foto": "br-gas-050.jpg"
+  },
+  {
+    "sku": "BR-HOR-060",
+    "nombre": "Mueble para horno de 60 cm",
+    "categoria": "cocina",
+    "precio": 80000,
+    "descripcion": "Torre con nichos abiertos y almacenamiento superior e inferior con puertas. Se muestran acabados claros y tipo madera.",
+    "material": "",
+    "medidas": "60 × 180 × 45 cm",
+    "foto": "br-hor-060.jpg"
+  },
+  {
+    "sku": "BR-LAV-D120",
+    "nombre": "Mueble con lavaplatos doble de 120 cm",
+    "categoria": "cocina",
+    "precio": 160000,
+    "descripcion": "Mueble con lavaplatos doble, puertas y cajones. Precio publicado con llave: $175.000.",
+    "material": "",
+    "medidas": "120 × 84 × 50 cm",
+    "foto": ""
+  },
+  {
+    "sku": "BR-LAV-S080",
+    "nombre": "Mueble con lavaplatos simple de 80 cm",
+    "categoria": "cocina",
+    "precio": 75000,
+    "descripcion": "Base blanca con lavaplatos simple y puertas. Precio publicado con llave: $90.000.",
+    "material": "",
+    "medidas": "80 × 84 × 50 cm",
+    "foto": ""
+  },
+  {
+    "sku": "BR-LAV-S100",
+    "nombre": "Mueble con lavaplatos simple de 100 cm",
+    "categoria": "cocina",
+    "precio": 80000,
+    "descripcion": "Base con lavaplatos simple y puertas. Precio publicado con llave: $95.000.",
+    "material": "",
+    "medidas": "100 × 84 × 50 cm",
+    "foto": "br-lav-s100.jpg"
+  },
+  {
+    "sku": "BR-LAV-S120",
+    "nombre": "Mueble con lavaplatos simple de 120 cm",
+    "categoria": "cocina",
+    "precio": 80000,
+    "descripcion": "Base con lavaplatos simple y puertas. Precio publicado con llave: $95.000.",
+    "material": "",
+    "medidas": "120 × 84 × 50 cm",
+    "foto": "br-lav-s120.jpg"
+  },
+  {
+    "sku": "BR-MES-060",
+    "nombre": "Mesa de centro de 60 cm",
+    "categoria": "living",
+    "precio": 50000,
+    "descripcion": "Mesa de centro con patas torneadas y un inserto decorativo en la cubierta.",
+    "material": "",
+    "medidas": "60 × 50 × 43 cm",
+    "foto": "br-mes-060.jpg"
+  },
+  {
+    "sku": "BR-ORG-053",
+    "nombre": "Organizador alto de baño",
+    "categoria": "bano",
+    "precio": 35000,
+    "descripcion": "Organizador con dos puertas superiores, repisa abierta y espacio libre en la parte baja.",
+    "material": "",
+    "medidas": "53 × 180 × 22 cm",
+    "foto": "br-org-053.jpg"
+  },
+  {
+    "sku": "BR-RAC-182",
+    "nombre": "Rack bajo de 182 cm",
+    "categoria": "living",
+    "precio": 85000,
+    "descripcion": "Rack de acabado oscuro con nichos centrales, repisa superior y puertas laterales.",
+    "material": "",
+    "medidas": "182 × 70 × 40 cm",
+    "foto": ""
+  },
+  {
+    "sku": "BR-REP-087",
+    "nombre": "Repisa de compartimentos de 87 cm",
+    "categoria": "organizacion",
+    "precio": 45000,
+    "descripcion": "Repisa abierta con compartimentos y marco en tono madera.",
+    "material": "",
+    "medidas": "87 × 93 × 20 cm",
+    "foto": "br-rep-087.jpg"
+  },
+  {
+    "sku": "BR-REP-097",
+    "nombre": "Repisero geométrico de 97 cm",
+    "categoria": "organizacion",
+    "precio": 65000,
+    "descripcion": "Repisero abierto con divisiones geométricas y bordes de color contrastante.",
+    "material": "",
+    "medidas": "97 × 92 × 32 cm",
+    "foto": "br-rep-097.jpg"
+  },
+  {
+    "sku": "BR-SIL-205",
+    "nombre": "Sillón con pufs",
+    "categoria": "living",
+    "precio": 270000,
+    "descripcion": "La publicación muestra un sillón con dos pufs, en gris o beige. Las medidas corresponden al sillón según la ficha.",
+    "material": "",
+    "medidas": "205 × 80 × 84 cm",
+    "foto": "br-sil-205.jpg"
+  },
+  {
+    "sku": "BR-TAB-BLA3030",
+    "nombre": "Tabla para picar de cuarzo blanco",
+    "categoria": "accesorios",
+    "precio": 10000,
+    "descripcion": "Tabla con esquinas recortadas.",
+    "material": "Cuarzo blanco",
+    "medidas": "30 × 30 cm",
+    "foto": ""
+  },
+  {
+    "sku": "BR-TAB-GAL3927",
+    "nombre": "Tabla para picar de cuarzo blanco Galaxy",
+    "categoria": "accesorios",
+    "precio": 15000,
+    "descripcion": "Tabla rectangular con esquinas redondeadas.",
+    "material": "Cuarzo blanco Galaxy",
+    "medidas": "39 × 27 cm",
+    "foto": "br-tab-gal3927.jpg"
+  },
+  {
+    "sku": "BR-TOC-083",
+    "nombre": "Tocador con espejo y cajones",
+    "categoria": "dormitorio",
+    "precio": 165000,
+    "descripcion": "Tocador con espejo enmarcado, puntos de iluminación y cajones laterales. Se muestra en blanco y tono oscuro.",
+    "material": "",
+    "medidas": "83 × 170 × 45 cm",
+    "foto": "br-toc-083.jpg"
+  },
+  {
+    "sku": "BR-VAN-097",
+    "nombre": "Vanitorio con lavamanos de 97 cm",
+    "categoria": "bano",
+    "precio": 350000,
+    "descripcion": "Vanitorio con lavamanos, puertas y cajones laterales.",
+    "material": "",
+    "medidas": "97 × 90 × 53 cm",
+    "foto": ""
+  },
+  {
+    "sku": "BR-VEL-044",
+    "nombre": "Velador de un cajón",
+    "categoria": "dormitorio",
+    "precio": 25000,
+    "descripcion": "Velador con un cajón y nicho inferior. Precio anunciado por unidad. Se muestran distintos tonos tipo madera.",
+    "material": "",
+    "medidas": "44 × 35 × 63 cm",
+    "foto": ""
+  }
+]

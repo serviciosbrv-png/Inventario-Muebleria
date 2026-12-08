@@ -1,0 +1,15 @@
+{% extends "inventario/operacion/base.html" %}
+{% load humanize %}
+{% block operacion %}
+<div class="bravo-acciones">
+  {% if perms.inventario.add_solicitudmedida %}<a class="button" href="{% url 'admin:inventario_solicitudmedida_add' %}">Registrar solicitud a medida</a>{% endif %}
+</div>
+<div class="bravo-cuadricula">
+  <section class="bravo-tarjeta"><h2>Solicitudes</h2><ul class="bravo-lista">
+    {% for solicitud in solicitudes %}<li><a href="{% url 'admin:inventario_solicitudmedida_change' solicitud.pk %}">{{ solicitud.nombre }}</a><span>{{ solicitud.get_estado_display }}{% if solicitud.cotizacion != None %} · ${{ solicitud.cotizacion|intcomma }} CLP{% endif %}</span></li>{% empty %}<li>Sin solicitudes registradas.</li>{% endfor %}
+  </ul></section>
+  <section class="bravo-tarjeta"><h2>Visitas y cotizaciones</h2><ul class="bravo-lista">
+    {% for visita in visitas %}<li><a href="{% url 'admin:inventario_visita_change' visita.pk %}">{{ visita.nombre }} · {{ visita.get_estado_display }}</a><span>{% if visita.cotizacion != None %}${{ visita.cotizacion|intcomma }} CLP{% else %}Cotización pendiente{% endif %}</span></li>{% empty %}<li>Sin visitas registradas.</li>{% endfor %}
+  </ul></section>
+</div>
+{% endblock %}

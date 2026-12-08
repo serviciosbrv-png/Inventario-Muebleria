@@ -1,0 +1,4 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'ingresar' %}">Mi panel</a> / {{ title }}</div>{% endblock %}
+{% block bodyclass %}{{ block.super }} bravo-operacion{% endblock %}
+{% block content %}<div class="bravo-pagina">{% block operacion %}{% endblock %}</div>{% endblock %}

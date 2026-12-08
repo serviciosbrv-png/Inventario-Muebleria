@@ -1,0 +1,15 @@
+{% extends "inventario/base.html" %}
+{% block titulo %}Solicitar reserva · {{ mueble.nombre }}{% endblock %}
+{% block contenido %}
+<a href="{% url 'catalogo' %}">Volver al catálogo</a>
+<h1>Reservar {{ mueble.nombre }}</h1>
+{% for mensaje in messages %}
+<p class="aviso" role="status">{{ mensaje }}</p>
+{% endfor %}
+<p>Déjanos tu correo para que podamos confirmar la disponibilidad.</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="boton" type="submit">Enviar solicitud</button>
+</form>
+{% endblock %}

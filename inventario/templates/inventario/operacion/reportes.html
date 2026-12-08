@@ -1,0 +1,16 @@
+{% extends "inventario/operacion/base.html" %}
+{% load humanize %}
+{% block operacion %}
+<nav class="bravo-vistas" aria-label="Período del reporte">
+  <a href="?dias=7"{% if ventas.dias == 7 %} aria-current="page"{% endif %}>Últimos 7 días</a>
+  <a href="?dias=30"{% if ventas.dias == 30 %} aria-current="page"{% endif %}>Últimos 30 días</a>
+</nav>
+<div class="bravo-cuadricula">
+  <section class="bravo-tarjeta"><h2>Ventas confirmadas</h2><p class="bravo-numero">{{ ventas.cantidad }}</p></section>
+  <section class="bravo-tarjeta"><h2>Importe vendido</h2><p class="bravo-numero">${{ ventas.total|intcomma }} CLP</p></section>
+</div>
+<section class="bravo-tarjeta">
+  <h2>Ventas por fecha de confirmación</h2>
+  {% include "inventario/operacion/serie.html" %}
+</section>
+{% endblock %}

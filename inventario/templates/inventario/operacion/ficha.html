@@ -1,0 +1,34 @@
+{% extends "inventario/operacion/base.html" %}
+{% load humanize %}
+{% block operacion %}
+<div class="bravo-acciones">
+  <a href="{% url 'inventario_operativo' %}">Volver al inventario</a>
+  {% if editable %}<a class="button" href="{% url 'admin:inventario_mueble_change' mueble.pk %}">Editar ficha</a>{% endif %}
+</div>
+<div class="bravo-cuadricula">
+  <section class="bravo-tarjeta">
+    {% if mueble.foto %}<img src="{{ mueble.foto.url }}" alt="{{ mueble.nombre }}">{% endif %}
+    <h2>Ficha técnica</h2>
+    <p>{{ mueble.sku }}{% if mueble.categoria %} · {{ mueble.get_categoria_display }}{% endif %}</p>
+    {% if mueble.material %}<p><strong>Material</strong> {{ mueble.material }}</p>{% endif %}
+    {% if mueble.medidas %}<p><strong>Medidas</strong> {{ mueble.medidas }}</p>{% endif %}
+    {% if mueble.descripcion %}{{ mueble.descripcion|linebreaks }}{% endif %}
+    {% if not trabajador and mueble.precio %}<p><strong>Precio</strong> ${{ mueble.precio|intcomma }} CLP</p>{% endif %}
+  </section>
+  <section class="bravo-tarjeta">
+    <h2>Distribución de existencias</h2>
+    <div class="bravo-tabla"><table>
+      <thead><tr><th scope="col">Ubicación</th><th scope="col">Físico</th><th scope="col">Reservado</th><th scope="col">Disponible</th></tr></thead>
+      <tbody>{% for fila in stock %}<tr><th scope="row">{{ fila.nombre }}</th><td>{{ fila.fisico }}</td><td>{{ fila.reservadas|default_if_none:"—" }}</td><td>{{ fila.disponibles|default_if_none:"—" }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+<section class="bravo-tarjeta">
+  <h2>Historial de movimientos</h2>
+  <ul class="bravo-lista">{% for mov in movimientos %}
+    <li><span>{{ mov.fecha|date:"d/m/Y H:i" }} · {{ mov.cantidad }} un.
+      {% if trabajador %}{% if mov.destino == "taller" %}· Entrada al taller{% else %}· Salida del taller{% endif %}
+      {% else %}· {{ mov.get_origen_display|default:"Entrada" }} → {{ mov.get_destino_display|default:"Salida" }}{% endif %}{% if mov.motivo %} · {{ mov.motivo }}{% endif %}
+    </span></li>{% empty %}<li>Sin movimientos para mostrar.</li>{% endfor %}</ul>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "inventario/operacion/base.html" %}
+{% block operacion %}
+{% if perms.inventario.add_ordenfabricacion %}
+<div class="bravo-acciones"><a class="button" href="{% url 'admin:inventario_ordenfabricacion_add' %}">Nueva orden</a><a href="{% url 'admin:inventario_ordenfabricacion_changelist' %}">Ver todas las órdenes</a></div>
+{% endif %}
+<div class="bravo-tablero">
+  {% for titulo,ordenes in columnas %}
+  <section class="bravo-columna">
+    <h2>{{ titulo }}</h2>
+    {% for orden in ordenes %}<article class="bravo-tarjeta">
+      <h3><a href="{% url 'admin:inventario_ordenfabricacion_change' orden.pk %}">{{ orden.mueble.nombre }}</a></h3>
+      <p>Orden {{ orden.pk }} · {{ orden.cantidad }} un.</p>
+      {% if orden.notas %}<p>{{ orden.notas|truncatechars:150 }}</p>{% endif %}
+    </article>{% empty %}<p class="bravo-vacio">Sin órdenes.</p>{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% load humanize %}
+<div class="bravo-serie">
+  {% for fila in ventas.serie %}
+  <div class="bravo-barra"><span>{{ fila.dia|date:"d/m" }}</span><span class="bravo-pista" aria-hidden="true"><span style="--ancho:{{ fila.ancho }}%"></span></span><strong>${{ fila.total|intcomma }}</strong></div>
+  {% endfor %}
+</div>

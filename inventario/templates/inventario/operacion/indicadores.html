@@ -1,0 +1,46 @@
+{% load humanize %}
+{% if panel.inventario or panel.ventas %}
+<div class="bravo-cuadricula">
+  {% if panel.inventario %}
+  <section class="bravo-tarjeta">
+    <h2>Inventario por ubicación</h2>
+    <div class="bravo-indicadores">
+      <div><strong>{{ panel.inventario.taller }}</strong><span>Taller / fábrica</span></div>
+      <div><strong>{{ panel.inventario.local }}</strong><span>Local de ventas</span></div>
+    </div>
+    <a href="{% url 'inventario_operativo' %}">Explorar inventario</a>
+  </section>
+  {% endif %}
+  {% if panel.ventas %}
+  <section class="bravo-tarjeta">
+    <h2>Ventas de los últimos siete días</h2>
+    <p><strong class="bravo-numero">${{ panel.ventas.total|intcomma }}</strong> CLP</p>
+    {% include "inventario/operacion/serie.html" with ventas=panel.ventas %}
+    <a href="{% url 'reportes_operativo' %}">Ver reportes</a>
+  </section>
+  {% endif %}
+</div>
+{% endif %}
+{% if panel.stock_bajo or panel.movimientos %}
+<div class="bravo-cuadricula">
+  {% if panel.stock_bajo %}
+  <section class="bravo-tarjeta">
+    <h2>Stock bajo</h2>
+    <p>Muebles publicados con una unidad disponible o menos en total.</p>
+    <ul class="bravo-lista">
+      {% for mueble, cantidad in panel.stock_bajo %}<li><a href="{% url 'ficha_operativa' mueble.pk %}">{{ mueble.nombre }}</a><span class="bravo-aviso">{{ cantidad }} disponibles</span></li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% if panel.movimientos %}
+  <section class="bravo-tarjeta">
+    <h2>Últimos movimientos</h2>
+    <ul class="bravo-lista">
+    {% for mov in panel.movimientos %}
+      <li><a href="{% url 'admin:inventario_movimiento_change' mov.pk %}">{{ mov.mueble.nombre }}</a><span>{{ mov.cantidad }} un. · {{ mov.fecha|date:"d/m H:i" }}</span></li>
+    {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endif %}

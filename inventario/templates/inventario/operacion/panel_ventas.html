@@ -1,0 +1,30 @@
+{% extends "inventario/panel_operativo.html" %}
+{% block titulo %}Panel de ventas{% endblock %}
+{% block accesos %}
+<section class="modulo-operativo"><h2>Inventario</h2><ul><li><a href="{% url 'inventario_operativo' %}">Abrir inventario en tabla o catálogo</a></li></ul></section>
+<section class="modulo-operativo">
+  <h2>Stock</h2>
+  <ul>
+    <li><a href="{% url 'admin:inventario_mueble_changelist' %}?stock_en=local">Stock del local</a></li>
+    <li><a href="{% url 'admin:inventario_mueble_changelist' %}?stock_en=taller">Consultar stock del taller</a></li>
+    <li><a href="{% url 'admin:inventario_movimiento_add' %}">Registrar entrada al local</a></li>
+  </ul>
+</section>
+<section class="modulo-operativo">
+  <h2>Ventas y entregas</h2>
+  <ul>
+    <li><a href="{% url 'admin:inventario_pedido_add' %}">Registrar venta en el local</a></li>
+    <li><a href="{% url 'admin:inventario_pedido_changelist' %}?estado=pendiente">Revisar pedidos pendientes</a></li>
+    <li><a href="{% url 'admin:inventario_despacho_add' %}">Agendar despacho o retiro</a></li>
+    <li><a href="{% url 'admin:inventario_despacho_changelist' %}">Ver entregas</a></li>
+  </ul>
+</section>
+<section class="modulo-operativo">
+  <h2>Solicitudes de clientes</h2>
+  <ul>
+    <li><a href="{% url 'admin:inventario_reserva_add' %}">Registrar reserva</a></li>
+    <li><a href="{% url 'admin:inventario_visita_add' %}">Registrar visita</a></li>
+    <li><a href="{% url 'admin:inventario_solicitudmedida_add' %}">Registrar solicitud a medida</a></li>
+  </ul>
+</section>
+{% endblock %}

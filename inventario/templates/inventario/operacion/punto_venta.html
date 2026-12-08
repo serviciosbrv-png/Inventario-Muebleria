@@ -1,0 +1,16 @@
+{% extends "inventario/operacion/base.html" %}
+{% load humanize %}
+{% block operacion %}
+<div class="bravo-acciones"><a class="button" href="{% url 'admin:inventario_pedido_add' %}">Abrir formulario de venta</a></div>
+<div class="bravo-cuadricula">
+  {% for mueble,stock in filas %}
+  <article class="bravo-tarjeta">
+    {% if mueble.foto %}<img src="{{ mueble.foto.url }}" alt="{{ mueble.nombre }}" loading="lazy">{% endif %}
+    <h2>{{ mueble.nombre }}</h2>
+    <p>{{ mueble.sku }} · ${{ mueble.precio|intcomma }} CLP</p>
+    <p>{{ stock.1.disponibles }} disponibles en el local</p>
+    <a class="button" href="{% url 'admin:inventario_pedido_add' %}?mueble={{ mueble.pk }}">Registrar venta</a>
+  </article>
+  {% empty %}<p class="bravo-vacio">No hay muebles con precio y unidades disponibles en el local.</p>{% endfor %}
+</div>
+{% endblock %}

@@ -2,6 +2,11 @@
 
 Sistema local para gestionar el stock del taller y del local de ventas, el catálogo, pedidos, reservas, abonos, fabricación, proyectos a medida y la agenda de visitas y entregas. Incluye paneles con permisos para administración, ventas y taller.
 
+## Documentación
+
+- [Desarrollo y mantenimiento](docs/desarrollo.md)
+- [Operación, respaldos y puesta en marcha](docs/operacion.md)
+
 ## Instalar en Windows
 
 Abre PowerShell en el repositorio. Usa Python 3.12 o posterior.
@@ -112,3 +117,8 @@ Después de ejecutar `recuperar_respaldo`, puedes consultar la aplicación con l
 $env:MUEBLERIA_COPIA_RECUPERADA = (Resolve-Path .\respaldos\recuperacion).Path
 & .\.venv\Scripts\python.exe manage.py ensayar_recuperacion --settings=config.recuperacion
 ```
+
+
+## Agenda mensual
+
+En **Agenda** puedes cambiar de mes y abrir visitas, despachos, retiros e instalaciones desde su fecha. En celular se muestran las actividades agrupadas por día. Las entregas por reprogramar están en **Entregas y cobros**.

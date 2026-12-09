@@ -4,12 +4,22 @@
   {% if perms.inventario.add_visita %}<a class="button" href="{% url 'admin:inventario_visita_add' %}">Registrar visita</a>{% endif %}
   {% if perms.inventario.add_despacho %}<a class="button" href="{% url 'admin:inventario_despacho_add' %}">Agendar entrega</a>{% endif %}
 </div>
-<div class="bravo-cuadricula">
-  {% if perms.inventario.view_visita %}<section class="bravo-tarjeta"><h2>Visitas agendadas</h2><ul class="bravo-lista">
-    {% for visita in visitas %}<li><a href="{% url 'admin:inventario_visita_change' visita.pk %}">{{ visita.nombre }} · {{ visita.comuna }}</a><span>{{ visita.agendada_para|date:"d/m/Y H:i" }}</span></li>{% empty %}<li>Sin visitas agendadas.</li>{% endfor %}
-  </ul></section>{% endif %}
-  {% if perms.inventario.view_despacho %}<section class="bravo-tarjeta"><h2>Despachos, retiros e instalaciones</h2><ul class="bravo-lista">
-    {% for entrega in entregas %}<li><a href="{% url 'admin:inventario_despacho_change' entrega.pk %}">Pedido {{ entrega.pedido_id }} · {{ entrega.get_modalidad_display }}</a><span>{{ entrega.programado_para|date:"d/m/Y H:i" }}</span></li>{% empty %}<li>Sin entregas agendadas.</li>{% endfor %}
-  </ul></section>{% endif %}
+<nav class="bravo-vistas" aria-label="Navegación del calendario">
+  <a href="?mes={{ calendario.anterior }}">Mes anterior</a>
+  <a href="{% url 'agenda_operativa' %}">Mes actual</a>
+  <a href="?mes={{ calendario.siguiente }}">Mes siguiente</a>
+</nav>
+<h2 class="agenda-mes">{{ calendario.inicio|date:"F Y"|capfirst }}</h2>
+{% if not calendario.hay_eventos %}<p class="bravo-vacio">No hay actividades agendadas para este mes.</p>{% endif %}
+<div class="agenda-grid">
+  <div class="agenda-dias" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
+  {% for semana in calendario.semanas %}<div class="agenda-semana">
+    {% for dia in semana %}<section class="agenda-dia{% if not dia.del_mes %} externo{% endif %}{% if dia.hoy %} hoy{% endif %}{% if not dia.eventos %} sin-eventos{% endif %}" aria-label="{{ dia.fecha|date:'l j F' }}">
+    <time datetime="{{ dia.fecha|date:'Y-m-d' }}"><span class="agenda-corto">{{ dia.fecha.day }}</span><span class="agenda-largo">{{ dia.fecha|date:"l j F"|capfirst }}</span></time>
+    {% if dia.eventos %}<ul>{% for evento in dia.eventos %}
+      <li><a href="{{ evento.url }}"><strong>{{ evento.hora|date:"H:i" }} · {{ evento.tipo }}</strong><span>{{ evento.detalle }} · {{ evento.estado }}</span></a></li>
+    {% endfor %}</ul>{% endif %}
+    </section>{% endfor %}
+  </div>{% endfor %}
 </div>
 {% endblock %}

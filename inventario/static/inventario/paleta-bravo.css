@@ -1,0 +1,38 @@
+:root, html[data-theme="light"] {
+  color-scheme: light;
+  --bravo-fondo: #f8f5ef; --bravo-panel: #fffdf9; --bravo-neutro: #ede8df;
+  --bravo-texto: #282125; --bravo-secundario: #61545a; --bravo-borde: #d9cfc8;
+  --bravo-enlace: #8b2025; --bravo-enlace-hover: #64171b;
+  --bravo-cabecera: #481d23; --bravo-sobre-cabecera: #fff6ef;
+  --bravo-boton: #922126; --bravo-boton-hover: #761b20; --bravo-sobre-boton: #ffffff;
+  --bravo-seleccion: #f2e3e2; --bravo-campo-borde: #8c7d80;
+  --bravo-exito-fondo: #e4eee4; --bravo-exito: #254b36;
+  --bravo-error-fondo: #f9e2e0; --bravo-error: #84212a;
+  --bravo-aviso-fondo: #f7ebcf; --bravo-aviso-texto: #664317;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bravo-fondo: #191719; --bravo-panel: #241f23; --bravo-neutro: #30292e;
+  --bravo-texto: #f5edf0; --bravo-secundario: #c9b8be; --bravo-borde: #51434b;
+  --bravo-enlace: #f4b6ba; --bravo-enlace-hover: #ffe2e3;
+  --bravo-cabecera: #391a20; --bravo-sobre-cabecera: #fff0ea;
+  --bravo-boton: #a63e46; --bravo-boton-hover: #8f2e36; --bravo-sobre-boton: #ffffff;
+  --bravo-seleccion: #412a30; --bravo-campo-borde: #9e8790;
+  --bravo-exito-fondo: #283d32; --bravo-exito: #c0e8cc;
+  --bravo-error-fondo: #48282e; --bravo-error: #ffd0d1;
+  --bravo-aviso-fondo: #433522; --bravo-aviso-texto: #f9dda1;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]), html[data-theme="auto"] {
+  color-scheme: dark;
+  --bravo-fondo: #191719; --bravo-panel: #241f23; --bravo-neutro: #30292e;
+  --bravo-texto: #f5edf0; --bravo-secundario: #c9b8be; --bravo-borde: #51434b;
+  --bravo-enlace: #f4b6ba; --bravo-enlace-hover: #ffe2e3;
+  --bravo-cabecera: #391a20; --bravo-sobre-cabecera: #fff0ea;
+  --bravo-boton: #a63e46; --bravo-boton-hover: #8f2e36; --bravo-sobre-boton: #ffffff;
+  --bravo-seleccion: #412a30; --bravo-campo-borde: #9e8790;
+  --bravo-exito-fondo: #283d32; --bravo-exito: #c0e8cc;
+  --bravo-error-fondo: #48282e; --bravo-error: #ffd0d1;
+  --bravo-aviso-fondo: #433522; --bravo-aviso-texto: #f9dda1;
+  }
+}

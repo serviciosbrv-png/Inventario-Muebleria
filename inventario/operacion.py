@@ -15,6 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .ajustes_venta import con_saldos, lineas_ajustables, registrar_ajuste
+from .calendario import agenda_mensual
 from .caja import cierre_diario
 from .catalogo_base import STOCK_PILOTO
 from .importacion import COLUMNAS, aplicar_importacion, leer_planilla, preparar_importacion
@@ -162,18 +163,18 @@ def fabricacion(request):
 
 
 def agenda(request):
-    entregas = ()
-    visitas = ()
-    permisos = request.user.has_perms
-    if permisos(("inventario.view_visita",)):
-        visitas = consulta(request, Visita).filter(estado=Visita.Estado.AGENDADA).order_by("agendada_para")[:50]
-    if permisos(("inventario.view_despacho",)):
+    visitas = entregas = None
+    if request.user.has_perm("inventario.view_visita"):
+        visitas = consulta(request, Visita).filter(estado__in=(Visita.Estado.AGENDADA, Visita.Estado.REALIZADA))
+    if request.user.has_perm("inventario.view_despacho"):
         entregas = consulta(request, Despacho).filter(
-            estado__in=(Despacho.Estado.PROGRAMADO, Despacho.Estado.EN_RUTA),
-        ).order_by("programado_para")[:50]
-    if not permisos(("inventario.view_visita",)) and not permisos(("inventario.view_despacho",)):
+            estado__in=(Despacho.Estado.PROGRAMADO, Despacho.Estado.EN_RUTA, Despacho.Estado.ENTREGADO),
+        )
+    if visitas is None and entregas is None:
         raise PermissionDenied
-    return pantalla(request, "agenda", "Agenda de operaciones", visitas=visitas, entregas=entregas)
+    calendario = agenda_mensual(request.GET.get("mes"), visitas, entregas)
+    return pantalla(request, "agenda", "Agenda de operaciones", calendario=calendario)
+
 
 
 def clientes(request):
